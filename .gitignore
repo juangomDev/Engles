@@ -1,0 +1,34 @@
+# Dependencias de Node.js
+node_modules/
+
+# Compilados y archivos generados automáticamente
+visor/dist/
+visor/src/generated/
+*.tsbuildinfo
+
+# Respaldos personales exportados (para no subir tu progreso privado por accidente)
+engles-progreso-*.json
+engles-anki-*.tsv
+
+# Logs, cachés y cobertura de pruebas
+*.log
+npm-debug.log*
+.vite/
+.vitest/
+coverage/
+
+# Variables de entorno locales
+.env
+.env.*
+!.env.example
+
+# Archivos temporales de sistema operativo y editores
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
