@@ -333,7 +333,7 @@ export function QuickCommuteView({
                 className={
                   activeLineIdx === idx ? 'script-turn is-speaking-now' : 'script-turn'
                 }
-                style={{ gridTemplateColumns: '1fr auto' }}
+                style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}
               >
                 <div className="stack-sm">
                   <p className="english-line">{card.en}</p>
@@ -366,7 +366,7 @@ export function QuickCommuteView({
                 Escucha la frase con audífonos y elige su significado sin necesidad de hablar.
               </p>
             </div>
-            <label className="field-label" style={{ minWidth: 220 }}>
+            <label className="field-label" style={{ flex: '1 1 200px', minWidth: 0 }}>
               Tema del quiz
               <select
                 className="field-input"

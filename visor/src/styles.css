@@ -118,12 +118,24 @@ html {
   font-family: var(--font-ui);
   font-size: 15px;
   line-height: 1.55;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  max-width: 100%;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--paper-canvas);
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  max-width: 100%;
+}
+
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 h1,
@@ -133,6 +145,7 @@ h4 {
   margin: 0;
   color: var(--ink-primary);
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 h1 {
@@ -161,6 +174,11 @@ h3 {
 p {
   margin: 0;
   text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+code {
+  overflow-wrap: anywhere;
 }
 
 button,
@@ -208,6 +226,9 @@ select:focus-visible {
 /* App Shell */
 .app-shell {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
 }
@@ -417,6 +438,8 @@ select:focus-visible {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   padding: 24px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card-subtle {
@@ -457,18 +480,21 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 28px;
+  min-width: 0;
 }
 
 .stack-md {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 .stack-sm {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .hero-study-card {
@@ -577,13 +603,17 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .week-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 10px;
+  min-width: 0;
 }
 
 .badge {
@@ -627,10 +657,13 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .day-row-btn {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 9px 12px;
   border-radius: var(--radius-control);
@@ -655,13 +688,15 @@ select:focus-visible {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1;
 }
 
 .day-num {
   font-size: 12px;
   font-weight: 700;
   color: var(--ink-tertiary);
-  min-width: 44px;
+  min-width: 40px;
+  flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -672,6 +707,11 @@ select:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
+}
+
+.day-row-btn > .note-line {
+  flex-shrink: 0;
 }
 
 .exam-row-btn {
@@ -683,10 +723,12 @@ select:focus-visible {
   color: var(--terracotta-cue);
   font-weight: 600;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   text-align: left;
+  min-width: 0;
 }
 
 .exam-row-btn:hover {
@@ -735,6 +777,8 @@ select:focus-visible {
 
 .timer-pill {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: 8px;
   background: var(--linen-card);
@@ -802,22 +846,26 @@ select:focus-visible {
   font-size: 19px;
   line-height: 1.4;
   color: var(--ink-primary);
+  overflow-wrap: break-word;
 }
 
 .spanish-line {
   font-size: 14px;
   color: var(--ink-secondary);
+  overflow-wrap: break-word;
 }
 
 .phonetic-line {
   font-family: var(--font-phonetic);
   font-size: 13px;
   color: var(--ink-tertiary);
+  overflow-wrap: anywhere;
 }
 
 .note-line {
   font-size: 13px;
   color: var(--ink-tertiary);
+  overflow-wrap: break-word;
 }
 
 .chunk-grid {
@@ -833,6 +881,8 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .chunk-card-head {
@@ -954,6 +1004,8 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .srs-rating-grid {
@@ -1010,6 +1062,8 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .option-btn {
@@ -1123,6 +1177,8 @@ select:focus-visible {
   justify-content: space-between;
   gap: 16px;
   border-left: 4px solid var(--terracotta-cue);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .category-grid {
@@ -1139,6 +1195,8 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .category-card.is-locked {
@@ -1180,7 +1238,31 @@ select:focus-visible {
   }
 
   .main-content {
-    padding: 18px 14px calc(92px + env(safe-area-inset-bottom));
+    padding: 16px 12px calc(92px + env(safe-area-inset-bottom));
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .card,
+  .hero-study-card,
+  .week-card,
+  .category-card,
+  .srs-flashcard,
+  .commute-banner-card {
+    padding: 16px;
+  }
+
+  .btn {
+    white-space: normal;
+    text-align: center;
+    max-width: 100%;
+  }
+
+  .day-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.35;
   }
 
   .btn,
@@ -1196,17 +1278,21 @@ select:focus-visible {
     left: 0;
     right: 0;
     bottom: 0;
+    width: 100%;
+    max-width: 100%;
     z-index: 30;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     background: var(--linen-card);
     border-top: 1px solid var(--hairline);
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
   }
 
   .bottom-nav-btn {
+    min-width: 0;
     min-height: 52px;
+    padding: 2px;
     border-radius: var(--radius-inner);
     display: flex;
     flex-direction: column;
@@ -1223,7 +1309,7 @@ select:focus-visible {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 48px;
+    width: 44px;
     height: 28px;
     border-radius: 999px;
     font-size: 16px;
@@ -1240,8 +1326,8 @@ select:focus-visible {
 
   .bottom-nav-badge {
     position: absolute;
-    top: 4px;
-    right: 12%;
+    top: 2px;
+    right: 8%;
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
@@ -1260,11 +1346,16 @@ select:focus-visible {
   .weeks-grid,
   .chunk-grid,
   .category-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .planned-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .planned-card {
+    min-width: 0;
+    overflow-wrap: break-word;
   }
 
   .hourglass-rail {
@@ -1272,7 +1363,7 @@ select:focus-visible {
   }
 
   .script-turn {
-    grid-template-columns: 34px 1fr;
+    grid-template-columns: 34px minmax(0, 1fr);
   }
 
   .script-turn > :last-child {
@@ -1286,6 +1377,12 @@ select:focus-visible {
 
   .srs-rating-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .planned-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -78,7 +78,8 @@ export function createStaticServer(distDir) {
 
     res.writeHead(200, {
       'Content-Type': getContentType(fileToServe),
-      'Cache-Control': 'no-cache',
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      Pragma: 'no-cache',
     });
     fs.createReadStream(fileToServe).pipe(res);
   });
