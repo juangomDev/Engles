@@ -1,5 +1,11 @@
 import rawCurriculum from '../generated/curriculum.json';
-import type { CurriculumData, DailySession, Exam, RoadmapWeek } from '../types/curriculum';
+import type {
+  CurriculumData,
+  DailySession,
+  Exam,
+  RoadmapWeek,
+  SrsCategory,
+} from '../types/curriculum';
 import type { UserProgress } from '../types/progress';
 
 export const curriculum = rawCurriculum as CurriculumData;
@@ -30,6 +36,10 @@ for (const exam of curriculum.examenes) {
 }
 
 export const roadmapWeeks: RoadmapWeek[] = curriculum.hojaDeRuta;
+export const srsCategories: SrsCategory[] = curriculum.categoriasSrs ?? [];
+export const srsCategoriesById = new Map<string, SrsCategory>(
+  srsCategories.map((cat) => [cat.id, cat])
+);
 
 export type StudyTarget =
   | { kind: 'session'; id: string; label: string; subtitle: string }

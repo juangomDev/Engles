@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { speechController } from '../lib/speech';
 import type { DailySession, PhraseItem } from '../types/curriculum';
-import type { SrsCard, SrsRating } from '../types/progress';
+import type { ResolvedSrsCard, SrsRating } from '../types/progress';
 import { VoiceRecorderControl } from './VoiceRecorderControl';
 
 type BlockIndex = 1 | 2 | 3 | 4;
@@ -10,13 +10,13 @@ type ScriptViewMode = 'all' | 'hide-en' | 'spanish-only' | 'role-a' | 'role-b';
 interface SessionViewProps {
   session: DailySession;
   isCompleted: boolean;
-  dueCards: SrsCard[];
-  priorityIds: Set<string>;
+  dueCards: ResolvedSrsCard[];
+  priorityEnglishSet: Set<string>;
   outputDraft: string;
   selectedVoice: SpeechSynthesisVoice | null;
   onBack: () => void;
-  onReviewCard: (cardId: string, rating: SrsRating) => void;
-  onToggleChunkStar: (chunk: PhraseItem, sessionId: string) => void;
+  onReviewCard: (cardId: string, rating: SrsRating, countNewQuota: boolean) => void;
+  onToggleChunkStar: (chunk: PhraseItem) => void;
   onSaveOutputDraft: (sessionId: string, text: string) => void;
   onAddSentenceMining: (en: string, es: string, nota?: string) => void;
   onCompleteSession: (session: DailySession) => void;
@@ -34,7 +34,7 @@ export function SessionView({
   session,
   isCompleted,
   dueCards,
-  priorityIds,
+  priorityEnglishSet,
   outputDraft,
   selectedVoice,
   onBack,
@@ -330,7 +330,7 @@ export function SessionView({
                       type="button"
                       className="rating-btn rating-again"
                       onClick={() => {
-                        onReviewCard(currentDueCard.id, 'otra_vez');
+                        onReviewCard(currentDueCard.id, 'otra_vez', true);
                         setSrsFlipped(false);
                       }}
                     >
@@ -341,7 +341,7 @@ export function SessionView({
                       type="button"
                       className="rating-btn rating-hard"
                       onClick={() => {
-                        onReviewCard(currentDueCard.id, 'dificil');
+                        onReviewCard(currentDueCard.id, 'dificil', true);
                         setSrsFlipped(false);
                       }}
                     >
@@ -352,7 +352,7 @@ export function SessionView({
                       type="button"
                       className="rating-btn rating-good"
                       onClick={() => {
-                        onReviewCard(currentDueCard.id, 'bien');
+                        onReviewCard(currentDueCard.id, 'bien', true);
                         setSrsFlipped(false);
                       }}
                     >
@@ -363,7 +363,7 @@ export function SessionView({
                       type="button"
                       className="rating-btn rating-easy"
                       onClick={() => {
-                        onReviewCard(currentDueCard.id, 'facil');
+                        onReviewCard(currentDueCard.id, 'facil', true);
                         setSrsFlipped(false);
                       }}
                     >
@@ -465,7 +465,7 @@ export function SessionView({
 
           <div className="chunk-grid">
             {session.chunks.map((chunk) => {
-              const isStarred = priorityIds.has(chunk.id);
+              const isStarred = priorityEnglishSet.has(chunk.en.trim().toLowerCase());
               return (
                 <article key={chunk.id} className="chunk-card">
                   <div className="chunk-card-head">
@@ -474,7 +474,7 @@ export function SessionView({
                       type="button"
                       className={isStarred ? 'btn btn-soft btn-sm is-selected' : 'btn btn-soft btn-sm'}
                       aria-label={isStarred ? 'Quitar prioridad SRS' : 'Marcar como frase difícil'}
-                      onClick={() => onToggleChunkStar(chunk, session.id)}
+                      onClick={() => onToggleChunkStar(chunk)}
                     >
                       {isStarred ? '★ Prioritaria' : '☆ Difícil'}
                     </button>
@@ -794,12 +794,12 @@ export function SessionView({
             <div>
               <strong>
                 {isCompleted
-                  ? '✓ Sesión completada · Sus chunks ya están en tu mazo SRS'
+                  ? '✓ Sesión completada · Tu progreso y categoría SRS quedaron actualizados'
                   : '¿Terminaste tu práctica en voz alta?'}
               </strong>
               <p className="note-line">
-                Al completarla, los {session.chunks.length} chunks de hoy se programan para tu
-                repaso SRS de mañana.
+                Al completarla, se guarda tu avance y se activa automáticamente su categoría en tu
+                repaso SRS diario.
               </p>
             </div>
             <div className="toolbar-group">

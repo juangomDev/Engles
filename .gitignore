@@ -6,6 +6,18 @@ visor/dist/
 visor/src/generated/
 *.tsbuildinfo
 
+# Artefactos pesados y claves privadas de Android / Gradle
+visor/android/.gradle/
+visor/android/build/
+visor/android/app/build/
+visor/android/capacitor-cordova-android-plugins/
+visor/android/app/src/main/assets/public/
+visor/android/local.properties
+*.keystore
+*.jks
+*.apk
+*.aab
+
 # Respaldos personales exportados (para no subir tu progreso privado por accidente)
 engles-progreso-*.json
 engles-anki-*.tsv

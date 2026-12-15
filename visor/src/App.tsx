@@ -2,29 +2,37 @@ import { useEffect, useState } from 'react';
 import {
   curriculum,
   examsById,
-  getNextStudyTarget,
   sessionsById,
+  srsCategories,
   weeklyExamByWeek,
 } from './lib/curriculumData';
 import type { ExamEvaluationResult } from './lib/examScoring';
+import { exportTextFile } from './lib/fileExport';
+import { setKeepAwakeEnabled } from './lib/keepAwake';
+import { initNativeStorageBridge, subscribeAndroidBackButton } from './lib/platform';
 import {
   getEnglishVoices,
   isSpeechSupported,
+  loadAvailableVoices,
   pickBestEnglishVoice,
   speechController,
 } from './lib/speech';
 import {
-  addPersonalSrsCard,
-  addSessionChunksToSrs,
-  exportAnkiTsv,
-  getDueSrsCards,
+  activateCategoriesForSession,
+  addPersonalCard,
+  applyCardReview,
+  exportAnkiTsvFromProgress,
+  getGlobalDueQueue,
+  getQuickBurstQueue,
   getTodayIso,
-  removeSrsCard,
-  reviewSrsCard,
-  toggleCardPriority,
+  removePersonalCard,
+  resolveAllSrsCards,
+  starSessionChunkInProgress,
+  toggleCategoryActive,
 } from './lib/srs';
 import {
   exportProgressJson,
+  hydrateNativeProgress,
   importProgressJson,
   loadProgress,
   recordExamAttempt,
@@ -35,133 +43,164 @@ import type { SrsRating, UserProgress } from './types/progress';
 import { DashboardView } from './components/DashboardView';
 import { ExamView } from './components/ExamView';
 import { GuideView } from './components/GuideView';
+import { MobileBottomNav, type TopTab } from './components/MobileBottomNav';
+import { QuickCommuteView } from './components/QuickCommuteView';
+import { RoadmapView } from './components/RoadmapView';
 import { SessionView } from './components/SessionView';
+import { SettingsView } from './components/SettingsView';
 import { SrsDeckView } from './components/SrsDeckView';
 
 type ActiveRoute =
-  | { view: 'dashboard' }
-  | { view: 'session'; id: string }
-  | { view: 'exam'; id: string }
+  | { view: 'hoy' }
+  | { view: 'rapido' }
   | { view: 'srs' }
+  | { view: 'ruta' }
+  | { view: 'ajustes' }
+  | { view: 'session'; id: string; returnTo: TopTab }
+  | { view: 'exam'; id: string; returnTo: TopTab }
   | { view: 'guide' };
 
-function downloadTextFile(filename: string, content: string, mimeType: string) {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
+initNativeStorageBridge();
 
 export function App() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
-  const [route, setRoute] = useState<ActiveRoute>({ view: 'dashboard' });
+  const [route, setRoute] = useState<ActiveRoute>({ view: 'hoy' });
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() =>
-    isSpeechSupported() ? window.speechSynthesis.getVoices() : []
+    isSpeechSupported() && typeof window !== 'undefined' && 'speechSynthesis' in window
+      ? window.speechSynthesis.getVoices()
+      : []
   );
+
+  // Hydrate persistent Android native Preferences on startup
+  useEffect(() => {
+    let active = true;
+    void hydrateNativeProgress().then((hydrated) => {
+      if (active && hydrated) {
+        setProgress(hydrated);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
 
+  // Apply light/dark/system theme cleanly
   useEffect(() => {
-    if (!isSpeechSupported()) return;
-    const refresh = () => {
-      setVoices(window.speechSynthesis.getVoices());
-    };
-    refresh();
-    window.speechSynthesis.addEventListener?.('voiceschanged', refresh);
+    document.documentElement.dataset.theme = progress.tema;
+  }, [progress.tema]);
+
+  // Apply Keep-Awake preference cleanly
+  useEffect(() => {
+    void setKeepAwakeEnabled(progress.mantenerPantallaEncendida);
     return () => {
-      window.speechSynthesis.removeEventListener?.('voiceschanged', refresh);
+      void setKeepAwakeEnabled(false);
+    };
+  }, [progress.mantenerPantallaEncendida]);
+
+  // Load voices on Android native or browser Web Speech
+  useEffect(() => {
+    let active = true;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const refreshWeb = () => {
+        setVoices(window.speechSynthesis.getVoices());
+      };
+      window.speechSynthesis.addEventListener?.('voiceschanged', refreshWeb);
+      return () => {
+        active = false;
+        window.speechSynthesis.removeEventListener?.('voiceschanged', refreshWeb);
+      };
+    }
+    void loadAvailableVoices().then((loaded) => {
+      if (active && loaded.length > 0) setVoices(loaded);
+    });
+    return () => {
+      active = false;
     };
   }, []);
+
+  // Native Android hardware/gesture Back Button handling
+  useEffect(() => {
+    return subscribeAndroidBackButton(() => {
+      speechController.stop();
+      if (route.view === 'session' || route.view === 'exam') {
+        setRoute({ view: route.returnTo });
+        return true;
+      }
+      if (route.view === 'guide') {
+        setRoute({ view: 'ajustes' });
+        return true;
+      }
+      if (route.view !== 'hoy') {
+        setRoute({ view: 'hoy' });
+        return true;
+      }
+      return false;
+    });
+  }, [route]);
 
   const todayIso = getTodayIso();
   const englishVoices = getEnglishVoices(voices);
   const selectedVoice = pickBestEnglishVoice(voices, progress.preferenciasAudio.voiceName);
-  const dueCards = getDueSrsCards(progress.tarjetasSrs, todayIso);
-  const priorityIds = new Set(
-    progress.tarjetasSrs.filter((c) => c.prioritaria).map((c) => c.id)
-  );
+  const globalDueCards = getGlobalDueQueue(progress, srsCategories, todayIso);
+  const quickBurstCards = getQuickBurstQueue(progress, srsCategories, todayIso, 10);
   const completedSet = new Set(progress.sesionesCompletadas);
 
-  function openSession(sessionId: string) {
+  const priorityEnglishSet = new Set(
+    resolveAllSrsCards(progress, srsCategories, todayIso)
+      .filter((c) => c.prioritaria)
+      .map((c) => c.en.trim().toLowerCase())
+  );
+
+  const activeTopTab: TopTab =
+    route.view === 'session' || route.view === 'exam'
+      ? route.returnTo
+      : route.view === 'guide'
+        ? 'ajustes'
+        : route.view;
+
+  function navigateTab(tab: TopTab) {
+    speechController.stop();
+    setRoute({ view: tab });
+    window.scrollTo?.({ top: 0 });
+  }
+
+  function openSession(sessionId: string, returnTo: TopTab = activeTopTab) {
     if (!sessionsById.has(sessionId)) return;
     speechController.stop();
-    setRoute({ view: 'session', id: sessionId });
+    setRoute({ view: 'session', id: sessionId, returnTo });
     setProgress((prev) => ({ ...prev, ultimoIdAbierto: sessionId }));
     window.scrollTo?.({ top: 0 });
   }
 
-  function openExam(examId: string) {
+  function openExam(examId: string, returnTo: TopTab = activeTopTab) {
     if (!examsById.has(examId)) return;
     speechController.stop();
-    setRoute({ view: 'exam', id: examId });
+    setRoute({ view: 'exam', id: examId, returnTo });
     window.scrollTo?.({ top: 0 });
   }
 
-  function openCurrentSessionOrNext() {
-    if (progress.ultimoIdAbierto && sessionsById.has(progress.ultimoIdAbierto)) {
-      openSession(progress.ultimoIdAbierto);
-      return;
-    }
-    const target = getNextStudyTarget(progress);
-    if (target.kind === 'session') {
-      openSession(target.id);
-    } else {
-      openExam(target.id);
-    }
+  function handleReviewCard(cardId: string, rating: SrsRating, countNewQuota: boolean) {
+    setProgress((prev) => applyCardReview(prev, cardId, rating, getTodayIso(), countNewQuota));
   }
 
-  function handleReviewCard(cardId: string, rating: SrsRating) {
-    setProgress((prev) => ({
-      ...prev,
-      tarjetasSrs: prev.tarjetasSrs.map((card) =>
-        card.id === cardId ? reviewSrsCard(card, rating, getTodayIso()) : card
-      ),
-    }));
+  function handleToggleChunkStar(chunk: PhraseItem) {
+    setProgress((prev) => starSessionChunkInProgress(prev, srsCategories, chunk, getTodayIso()));
   }
 
-  function handleToggleChunkStar(chunk: PhraseItem, sessionId: string) {
-    setProgress((prev) => {
-      const exists = prev.tarjetasSrs.some((c) => c.id === chunk.id);
-      if (exists) {
-        return {
-          ...prev,
-          tarjetasSrs: toggleCardPriority(prev.tarjetasSrs, chunk.id),
-        };
-      }
-      const added = addSessionChunksToSrs(prev.tarjetasSrs, [chunk], sessionId, getTodayIso());
-      return {
-        ...prev,
-        tarjetasSrs: toggleCardPriority(added, chunk.id),
-      };
-    });
+  function handleToggleCategoryActive(categoryId: string) {
+    setProgress((prev) => toggleCategoryActive(prev, categoryId));
   }
 
   function handleAddPersonalCard(en: string, es: string, pron?: string, nota?: string) {
-    setProgress((prev) => ({
-      ...prev,
-      tarjetasSrs: addPersonalSrsCard(prev.tarjetasSrs, { en, es, pron, nota }, getTodayIso()),
-    }));
+    setProgress((prev) => addPersonalCard(prev, { en, es, pron, nota }, getTodayIso()));
   }
 
-  function handleToggleCardPriority(cardId: string) {
-    setProgress((prev) => ({
-      ...prev,
-      tarjetasSrs: toggleCardPriority(prev.tarjetasSrs, cardId),
-    }));
-  }
-
-  function handleRemoveCard(cardId: string) {
-    setProgress((prev) => ({
-      ...prev,
-      tarjetasSrs: removeSrsCard(prev.tarjetasSrs, cardId),
-    }));
+  function handleRemovePersonalCard(cardId: string) {
+    setProgress((prev) => removePersonalCard(prev, cardId));
   }
 
   function handleSaveOutputDraft(sessionId: string, text: string) {
@@ -175,32 +214,34 @@ export function App() {
   }
 
   function handleCompleteSession(session: DailySession) {
-    const today = getTodayIso();
     setProgress((prev) => {
       const alreadyDone = prev.sesionesCompletadas.includes(session.id);
-      const nextCompleted = alreadyDone
-        ? prev.sesionesCompletadas
-        : [...prev.sesionesCompletadas, session.id];
-      const nextCards = addSessionChunksToSrs(prev.tarjetasSrs, session.chunks, session.id, today);
-      return {
-        ...prev,
-        sesionesCompletadas: nextCompleted,
-        tarjetasSrs: nextCards,
-      };
+      const withSession: UserProgress = alreadyDone
+        ? prev
+        : { ...prev, sesionesCompletadas: [...prev.sesionesCompletadas, session.id] };
+      return activateCategoriesForSession(withSession, srsCategories, session.id);
     });
   }
 
   function handleExamSubmitted(examId: string, result: ExamEvaluationResult) {
     setProgress((prev) =>
-      recordExamAttempt(prev, examId, result.total, result.porcentajeC, result.aprobado, getTodayIso())
+      recordExamAttempt(
+        prev,
+        examId,
+        result.total,
+        result.porcentajeC,
+        result.aprobado,
+        getTodayIso()
+      )
     );
   }
 
   function handleExportJson() {
-    downloadTextFile(
+    void exportTextFile(
       `engles-progreso-${todayIso}.json`,
       exportProgressJson(progress),
-      'application/json;charset=utf-8'
+      'application/json;charset=utf-8',
+      'Respaldo de progreso · Estudio de Inglés'
     );
   }
 
@@ -210,11 +251,11 @@ export function App() {
   }
 
   function handleExportAnki() {
-    if (progress.tarjetasSrs.length === 0) return;
-    downloadTextFile(
+    void exportTextFile(
       `engles-anki-${todayIso}.tsv`,
-      exportAnkiTsv(progress.tarjetasSrs),
-      'text/tab-separated-values;charset=utf-8'
+      exportAnkiTsvFromProgress(progress, srsCategories),
+      'text/tab-separated-values;charset=utf-8',
+      'Mazo SRS para Anki · Estudio de Inglés'
     );
   }
 
@@ -227,14 +268,14 @@ export function App() {
     const nextInSameWeek = curriculum.sesiones[idx + 1];
     if (nextInSameWeek && nextInSameWeek.semana === activeSession.semana) {
       nextActionForSession = {
-        onGo: () => openSession(nextInSameWeek.id),
+        onGo: () => openSession(nextInSameWeek.id, activeTopTab),
         label: `Ir al Día ${nextInSameWeek.dia} →`,
       };
     } else {
       const weekExam = weeklyExamByWeek.get(activeSession.semana);
       if (weekExam) {
         nextActionForSession = {
-          onGo: () => openExam(weekExam.id),
+          onGo: () => openExam(weekExam.id, activeTopTab),
           label: `Ir al Examen Semana ${activeSession.semana} →`,
         };
       }
@@ -248,59 +289,56 @@ export function App() {
           <button
             type="button"
             className="brand-mark"
-            onClick={() => {
-              speechController.stop();
-              setRoute({ view: 'dashboard' });
-            }}
+            onClick={() => navigateTab('hoy')}
           >
             <span className="brand-title">Estudio de Inglés</span>
-            <span className="brand-sub">Tu hora diaria · A1 → B1</span>
+            <span className="brand-sub">Offline · A1 → B1</span>
           </button>
 
           <nav className="main-nav" aria-label="Navegación principal">
             <button
               type="button"
-              className={route.view === 'dashboard' ? 'nav-tab is-active' : 'nav-tab'}
-              onClick={() => {
-                speechController.stop();
-                setRoute({ view: 'dashboard' });
-              }}
+              className={activeTopTab === 'hoy' ? 'nav-tab is-active' : 'nav-tab'}
+              onClick={() => navigateTab('hoy')}
             >
-              Inicio y Ruta
+              Hoy
             </button>
             <button
               type="button"
-              className={route.view === 'session' ? 'nav-tab is-active' : 'nav-tab'}
-              onClick={openCurrentSessionOrNext}
+              className={activeTopTab === 'rapido' ? 'nav-tab is-active' : 'nav-tab'}
+              onClick={() => navigateTab('rapido')}
             >
-              Sesión diaria
+              Rápido
             </button>
             <button
               type="button"
-              className={route.view === 'srs' ? 'nav-tab is-active' : 'nav-tab'}
-              onClick={() => {
-                speechController.stop();
-                setRoute({ view: 'srs' });
-              }}
+              className={activeTopTab === 'srs' ? 'nav-tab is-active' : 'nav-tab'}
+              onClick={() => navigateTab('srs')}
             >
-              Repaso SRS y Mis frases
-              {dueCards.length > 0 ? <span className="due-pill">{dueCards.length}</span> : null}
+              SRS
+              {globalDueCards.length > 0 ? (
+                <span className="due-pill">{globalDueCards.length}</span>
+              ) : null}
             </button>
             <button
               type="button"
-              className={route.view === 'guide' ? 'nav-tab is-active' : 'nav-tab'}
-              onClick={() => {
-                speechController.stop();
-                setRoute({ view: 'guide' });
-              }}
+              className={activeTopTab === 'ruta' ? 'nav-tab is-active' : 'nav-tab'}
+              onClick={() => navigateTab('ruta')}
             >
-              Guía de método
+              Ruta
+            </button>
+            <button
+              type="button"
+              className={activeTopTab === 'ajustes' ? 'nav-tab is-active' : 'nav-tab'}
+              onClick={() => navigateTab('ajustes')}
+            >
+              Ajustes
             </button>
           </nav>
         </div>
       </header>
 
-      {/* Voice Selector & Audio Bar */}
+      {/* Desktop Quick Audio Bar (hidden on narrow mobile where Settings handles voice) */}
       <div className="audio-bar">
         <div className="audio-bar-inner">
           {englishVoices.length > 0 ? (
@@ -324,7 +362,7 @@ export function App() {
                   }
                 >
                   {englishVoices.map((v) => (
-                    <option key={v.name} value={v.name}>
+                    <option key={`${v.name}-${v.lang}`} value={v.name}>
                       {v.name} ({v.lang})
                     </option>
                   ))}
@@ -344,31 +382,72 @@ export function App() {
                 </button>
               </div>
               <span className="note-line">
-                Consejo: en Microsoft Edge elige una voz <strong>Natural (en-US)</strong> para mejor
-                shadowing.
+                PC para actualizar · Android offline para estudiar en tiempos muertos.
               </span>
             </>
           ) : (
             <span>
-              <strong>Sin voz en inglés detectada en este navegador.</strong> Puedes estudiar con la
-              guía de pronunciación o abrir en Microsoft Edge / instalar Inglés (EE. UU.) en
-              Configuración de Windows → Hora e idioma → Voz.
+              <strong>Sin voz en inglés detectada aquí.</strong> Puedes estudiar con la guía
+              fonética o configurar la voz en <strong>Ajustes</strong>.
             </span>
           )}
         </div>
       </div>
 
       <main className="main-content">
-        {route.view === 'dashboard' ? (
+        {route.view === 'hoy' ? (
           <DashboardView
             progress={progress}
-            dueCount={dueCards.length}
-            onOpenSession={openSession}
-            onOpenExam={openExam}
-            onOpenSrs={() => setRoute({ view: 'srs' })}
+            dueCount={globalDueCards.length}
+            onOpenSession={(id) => openSession(id, 'hoy')}
+            onOpenExam={(id) => openExam(id, 'hoy')}
+            onOpenQuickCommute={() => navigateTab('rapido')}
+            onOpenSrs={() => navigateTab('srs')}
+            onOpenRoadmap={() => navigateTab('ruta')}
+          />
+        ) : null}
+
+        {route.view === 'rapido' ? (
+          <QuickCommuteView
+            burstCards={quickBurstCards}
+            selectedVoice={selectedVoice}
+            onReviewCard={handleReviewCard}
+          />
+        ) : null}
+
+        {route.view === 'srs' ? (
+          <SrsDeckView
+            progress={progress}
+            todayIso={todayIso}
+            globalDueCards={globalDueCards}
+            selectedVoice={selectedVoice}
+            onReviewCard={handleReviewCard}
+            onToggleCategoryActive={handleToggleCategoryActive}
+            onAddPersonalCard={handleAddPersonalCard}
+            onRemovePersonalCard={handleRemovePersonalCard}
+            onExportAnki={handleExportAnki}
+          />
+        ) : null}
+
+        {route.view === 'ruta' ? (
+          <RoadmapView
+            progress={progress}
+            onOpenSession={(id) => openSession(id, 'ruta')}
+            onOpenExam={(id) => openExam(id, 'ruta')}
+          />
+        ) : null}
+
+        {route.view === 'ajustes' ? (
+          <SettingsView
+            progress={progress}
+            dueCount={globalDueCards.length}
+            englishVoices={englishVoices}
+            selectedVoice={selectedVoice}
+            onUpdateProgress={setProgress}
             onExportJson={handleExportJson}
             onImportJson={handleImportJson}
             onExportAnki={handleExportAnki}
+            onOpenGuide={() => setRoute({ view: 'guide' })}
           />
         ) : null}
 
@@ -376,11 +455,11 @@ export function App() {
           <SessionView
             session={activeSession}
             isCompleted={completedSet.has(activeSession.id)}
-            dueCards={dueCards}
-            priorityIds={priorityIds}
+            dueCards={globalDueCards}
+            priorityEnglishSet={priorityEnglishSet}
             outputDraft={progress.borradoresOutput[activeSession.id] ?? ''}
             selectedVoice={selectedVoice}
-            onBack={() => setRoute({ view: 'dashboard' })}
+            onBack={() => navigateTab(route.returnTo)}
             onReviewCard={handleReviewCard}
             onToggleChunkStar={handleToggleChunkStar}
             onSaveOutputDraft={handleSaveOutputDraft}
@@ -395,27 +474,33 @@ export function App() {
           <ExamView
             exam={activeExam}
             selectedVoice={selectedVoice}
-            onBack={() => setRoute({ view: 'dashboard' })}
-            onOpenSession={openSession}
+            onBack={() => navigateTab(route.returnTo)}
+            onOpenSession={(id) => openSession(id, 'ruta')}
             onExamSubmitted={handleExamSubmitted}
           />
         ) : null}
 
-        {route.view === 'srs' ? (
-          <SrsDeckView
-            allCards={progress.tarjetasSrs}
-            dueCards={dueCards}
-            selectedVoice={selectedVoice}
-            onReviewCard={handleReviewCard}
-            onAddPersonalCard={handleAddPersonalCard}
-            onTogglePriority={handleToggleCardPriority}
-            onRemoveCard={handleRemoveCard}
-            onExportAnki={handleExportAnki}
-          />
+        {route.view === 'guide' ? (
+          <div className="stack-md">
+            <div>
+              <button
+                type="button"
+                className="btn btn-soft btn-sm"
+                onClick={() => navigateTab('ajustes')}
+              >
+                ← Volver a Ajustes
+              </button>
+            </div>
+            <GuideView />
+          </div>
         ) : null}
-
-        {route.view === 'guide' ? <GuideView /> : null}
       </main>
+
+      <MobileBottomNav
+        activeTab={activeTopTab}
+        dueCount={globalDueCards.length}
+        onSelectTab={navigateTab}
+      />
     </div>
   );
 }

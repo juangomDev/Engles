@@ -3,4 +3,5 @@ export function buildCurriculumFromDirectory(contentDir: string): {
   hojaDeRuta: unknown[];
   sesiones: unknown[];
   examenes: unknown[];
+  categoriasSrs: unknown[];
 };

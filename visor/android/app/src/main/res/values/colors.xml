@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#B84A24</color>
+    <color name="colorPrimaryDark">#9F3D1B</color>
+    <color name="colorAccent">#276447</color>
+    <color name="paperCanvas">#F7F4EE</color>
+</resources>

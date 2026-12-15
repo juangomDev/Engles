@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Warm linen speech bubble emblem for solo spoken English practice -->
+    <path
+        android:fillColor="#FFFDF9"
+        android:pathData="M31,34h46c3.3,0 6,2.7 6,6v26c0,3.3 -2.7,6 -6,6H50l-12,10v-10h-7c-3.3,0 -6,-2.7 -6,-6V40C25,36.7 27.7,34 31,34z" />
+    <path
+        android:fillColor="#B84A24"
+        android:pathData="M36,46h36v4H36zM36,55h24v4H36z" />
+</vector>

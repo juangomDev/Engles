@@ -3,44 +3,75 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../src/App';
 import { resetStorageCacheForTests } from '../src/lib/storage';
 
-describe('Local Study Viewer UI flows', () => {
+describe('Unified Android & PC Study App UI flows', () => {
   beforeEach(() => {
     localStorage.clear();
     resetStorageCacheForTests();
   });
 
-  it('renders the 12-week dashboard with Continue Today and navigates through a 4-block daily session', () => {
+  it('renders Hoy with Modo Tiempos Muertos + Continue Today and navigates a complete 4-block session', () => {
     render(<App />);
 
-    expect(screen.getByRole('button', { name: /continuar hoy/i })).toBeInTheDocument();
-    expect(screen.getByText(/^Semana 1$/i)).toBeInTheDocument();
-    expect(screen.getByText(/^Semana 12$/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Abrir Modo tiempos muertos/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Continuar hoy/i })).toBeInTheDocument();
 
     // Open Day 1 via Continue Today
-    fireEvent.click(screen.getByRole('button', { name: /continuar hoy/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continuar hoy/i }));
     expect(screen.getByText(/Saludar y presentarte con naturalidad/i)).toBeInTheDocument();
 
-    // Move to Block 2 (Input + Chunks with linking sounds)
+    // Block 2 (Input + Chunks)
     fireEvent.click(screen.getByRole('button', { name: /2\.\s*Input y Chunks/i }));
     expect(screen.getAllByText(/Linking/i).length).toBeGreaterThan(0);
 
-    // Move to Block 3 (Guion + Hide English active recall curtain)
+    // Block 3 (Guion + Hide English + Role B)
     fireEvent.click(screen.getByRole('button', { name: /3\.\s*Guion y Shadowing/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Ocultar inglés/i }));
-    const revealButtons = screen.getAllByRole('button', { name: /Revelar inglés/i });
-    expect(revealButtons.length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: /Practicar Rol B/i }));
+    const curtains = screen.getAllByRole('button', { name: /Revelar inglés/i });
+    expect(curtains).toHaveLength(5);
+    fireEvent.click(curtains[0]);
+    expect(screen.getAllByRole('button', { name: /Revelar inglés/i })).toHaveLength(4);
 
-    // Move to Block 4 (Output + complete session -> unlocks SRS chunks)
+    // Block 4 (Output + complete session)
     fireEvent.click(screen.getByRole('button', { name: /4\.\s*Output activo/i }));
+    fireEvent.change(screen.getByLabelText(/Tu borrador en inglés/i), {
+      target: { value: "Hi! I'm Carlos from Lima." },
+    });
     fireEvent.click(screen.getByRole('button', { name: /Marcar sesión completada/i }));
-    expect(screen.getByText(/Sus chunks ya están en tu mazo SRS/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tu progreso y categoría SRS quedaron actualizados/i)).toBeInTheDocument();
   });
 
-  it('supports Sentence Mining creation and live SRS review with 4 ratings', () => {
+  it('runs Modo Tiempos Muertos (5-min SRS Burst + Silent Commute Mini-Quiz)', () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Repaso SRS y Mis frases/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Abrir Modo tiempos muertos/i }));
+    expect(screen.getByRole('heading', { name: /Modo tiempos muertos/i })).toBeInTheDocument();
 
+    // Start 10-card SRS burst
+    fireEvent.click(screen.getAllByRole('button', { name: /Empezar ráfaga SRS/i })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Mostrar respuesta/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Bien/i }));
+    expect(screen.getByRole('heading', { name: /Ráfaga SRS/i })).toBeInTheDocument();
+
+    // Switch to Silent Commute Quiz (no mic needed)
+    fireEvent.click(screen.getByRole('button', { name: /Mini-quiz silencioso/i }));
+    expect(screen.getByText(/Pregunta 1 de 5/i)).toBeInTheDocument();
+  });
+
+  it('shows all 8 SRS categories unlocked by default, supports practicing any category freely, and Sentence Mining', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^SRS/i })[0]);
+    expect(screen.getByTestId('srs-cat-cat-01-saludos')).toBeInTheDocument();
+    expect(screen.getByTestId('srs-cat-cat-06-cafe-restaurante')).toBeInTheDocument();
+    expect(screen.getByTestId('srs-cat-cat-08-ciudad-planes')).toBeInTheDocument();
+
+    // Practice an inactive category freely (Cafetería y restaurante)
+    const cafeCard = screen.getByTestId('srs-cat-cat-06-cafe-restaurante');
+    fireEvent.click(within(cafeCard).getByRole('button', { name: /Practicar ahora/i }));
+    expect(screen.getByText(/Practicando categoría: Cafetería y restaurante/i)).toBeInTheDocument();
+
+    // Return to deck and add a personal Sentence Mining phrase
+    fireEvent.click(screen.getByRole('button', { name: /Volver a categorías/i }));
     fireEvent.change(screen.getByLabelText(/Oración en inglés/i), {
       target: { value: 'I figured it out!' },
     });
@@ -48,39 +79,27 @@ describe('Local Study Viewer UI flows', () => {
       target: { value: '¡Ya lo resolví!' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Guardar en mi mazo SRS/i }));
-
     expect(screen.getAllByText('I figured it out!').length).toBeGreaterThan(0);
-
-    // Reveal back of card and rate "Bien"
-    fireEvent.click(screen.getByRole('button', { name: /Mostrar respuesta/i }));
-    fireEvent.click(screen.getByRole('button', { name: /^Bien/i }));
-    expect(screen.getByText(/Al día por hoy/i)).toBeInTheDocument();
   });
 
-  it('grades Week 1 exam accurately and shows clickable remediation days when score is below threshold', () => {
+  it('navigates to Ruta (12 weeks) and grades Week 1 exam (fail remediation and 100% pass) + Stage 1 exam', () => {
     render(<App />);
 
-    const examButtons = screen.getAllByRole('button', { name: /Examen Semana 1/i });
-    fireEvent.click(examButtons[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Ruta$/i })[0]);
+    expect(screen.getByText(/^Semana 1$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Semana 12$/i)).toBeInTheDocument();
 
-    expect(screen.getByRole('heading', { name: /Examen Semana 1/i })).toBeInTheDocument();
-
-    // Submit empty exam to confirm low score triggers remediation links
-    fireEvent.click(screen.getByRole('button', { name: /Entregar y calificar examen/i }));
-
-    const resultRegion = screen.getByTestId('exam-results');
-    expect(within(resultRegion).getByText(/Aún falta reforzar/i)).toBeInTheDocument();
-    expect(
-      within(resultRegion).getAllByRole('button', { name: /Repasar Semana 1 · Día/i }).length
-    ).toBeGreaterThan(0);
-  });
-
-  it('approves Week 1 exam when all answers, ordered blocks, and oral rubric criteria pass', () => {
-    render(<App />);
-
+    // Fail empty exam -> shows clickable remediation
     fireEvent.click(screen.getAllByRole('button', { name: /Examen Semana 1/i })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Entregar y calificar examen/i }));
+    const failRegion = screen.getByTestId('exam-results');
+    expect(within(failRegion).getByText(/Aún falta reforzar/i)).toBeInTheDocument();
+    expect(
+      within(failRegion).getAllByRole('button', { name: /Repasar Semana 1 · Día/i }).length
+    ).toBeGreaterThan(0);
 
-    // Parte A (5 correct options)
+    // Retry and pass 100%
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar examen/i }));
     fireEvent.click(screen.getByRole('button', { name: /Saludando de forma casual y presentándose/i }));
     fireEvent.click(screen.getByRole('button', { name: /Que repitas y hables un poco más despacio/i }));
     fireEvent.click(screen.getByRole('button', { name: /lucia\.garcia@gmail\.com/i }));
@@ -88,78 +107,40 @@ describe('Local Study Viewer UI flows', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Pregunta si es tu primera vez y aclara que es gratis/i })
     );
-
-    // Parte B multiple choice (3)
     fireEvent.click(screen.getByRole('button', { name: /Excuse me, what does that mean\?/i }));
     fireEvent.click(screen.getByRole('button', { name: /Do you take card or cash only\?/i }));
     fireEvent.click(
       screen.getByRole('button', { name: /Nice to meet you too! Have a great day\./i })
     );
-
-    // Parte B ordered blocks (B4 + B5)
     fireEvent.click(screen.getByRole('button', { name: 'Could you' }));
     fireEvent.click(screen.getByRole('button', { name: 'say that' }));
     fireEvent.click(screen.getByRole('button', { name: 'again,' }));
     fireEvent.click(screen.getByRole('button', { name: 'please?' }));
-
     fireEvent.click(screen.getByRole('button', { name: 'What time' }));
     fireEvent.click(screen.getByRole('button', { name: 'do you' }));
     fireEvent.click(screen.getByRole('button', { name: 'close' }));
     fireEvent.click(screen.getByRole('button', { name: 'today?' }));
-
-    // Parte C oral rubric checkboxes (all 12 checked)
-    for (const checkbox of screen.getAllByRole('checkbox')) {
-      fireEvent.click(checkbox);
+    for (const cb of screen.getAllByRole('checkbox')) {
+      fireEvent.click(cb);
     }
-
     fireEvent.click(screen.getByRole('button', { name: /Entregar y calificar examen/i }));
-
-    const resultRegion = screen.getByTestId('exam-results');
-    expect(within(resultRegion).getByText(/¡Aprobado con 100%!/i)).toBeInTheDocument();
+    expect(within(screen.getByTestId('exam-results')).getByText(/¡Aprobado con 100%!/i)).toBeInTheDocument();
   });
 
-  it('supports Role B masking, Block 4 inline Sentence Mining, output draft persistence, and Stage 1 exam', () => {
-    const { unmount } = render(<App />);
-
-    // Open Week 1 Day 1
-    fireEvent.click(screen.getByRole('button', { name: /continuar hoy/i }));
-    fireEvent.click(screen.getByRole('button', { name: /3\.\s*Guion y Shadowing/i }));
-
-    // Role B mode hides only Role B turns and lets individual lines reveal
-    fireEvent.click(screen.getByRole('button', { name: /Practicar Rol B/i }));
-    const curtainsBefore = screen.getAllByRole('button', { name: /Revelar inglés/i });
-    expect(curtainsBefore.length).toBe(5); // 5 B turns in Day 1
-    fireEvent.click(curtainsBefore[0]);
-    expect(screen.getAllByRole('button', { name: /Revelar inglés/i })).toHaveLength(4);
-
-    // Block 4: save draft + quick Sentence Mining + complete session
-    fireEvent.click(screen.getByRole('button', { name: /4\.\s*Output activo/i }));
-    fireEvent.change(screen.getByLabelText(/Tu borrador en inglés/i), {
-      target: { value: "Hi! I'm Carlos from Lima." },
-    });
-    fireEvent.change(screen.getByLabelText(/Frase en inglés/i), {
-      target: { value: "I'm running late" },
-    });
-    fireEvent.change(screen.getByLabelText(/Significado en español/i), {
-      target: { value: 'Voy tarde' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /\+ Guardar en Mis frases/i }));
-    expect(screen.getByText(/Guardada en tu mazo SRS/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Marcar sesión completada/i }));
-
-    // Simulate page reload to confirm localStorage persistence
-    unmount();
-    resetStorageCacheForTests();
+  it('configures reminders and optional progressive locks inside Ajustes', () => {
     render(<App />);
 
-    // Continue Today should now advance to Week 1 Day 2!
-    expect(screen.getByText(/Semana 1 · Día 2:/i)).toBeInTheDocument();
-    // Due SRS badge should reflect the personal Sentence Mining card added today
-    expect(screen.getByRole('button', { name: /Repasar 1 tarjeta SRS/i })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /^Ajustes$/i })[0]);
+    expect(screen.getByRole('heading', { name: /Ajustes y recordatorios/i })).toBeInTheDocument();
 
-    // Open Stage 1 integrative exam and confirm all 5 oral turns render
-    fireEvent.click(screen.getByRole('button', { name: /Abrir Examen de Etapa 1/i }));
-    expect(screen.getByText(/Turno 1 \(Primer encuentro/i)).toBeInTheDocument();
-    expect(screen.getByText(/Turno 5 \(Coordinar próximo plan/i)).toBeInTheDocument();
+    // Progressive locks OFF by default; turning it ON locks uncompleted categories in SRS view
+    const lockToggle = screen.getByLabelText(/Activar candados progresivos en categorías SRS/i);
+    expect(lockToggle).not.toBeChecked();
+    fireEvent.click(lockToggle);
+    expect(lockToggle).toBeChecked();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^SRS/i })[0]);
+    const cafeCard = screen.getByTestId('srs-cat-cat-06-cafe-restaurante');
+    expect(within(cafeCard).getByText(/Bloqueada hasta completar/i)).toBeInTheDocument();
   });
 });

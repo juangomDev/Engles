@@ -5,6 +5,7 @@ import {
   parseExamMarkdown,
   parseRoadmapMarkdown,
   parseSessionMarkdown,
+  parseSrsCategoryMarkdown,
 } from './markdown-parser-core.mjs';
 
 function walkMarkdownFiles(dirPath) {
@@ -40,17 +41,27 @@ export function buildCurriculumFromDirectory(contentDir) {
 
   const sesiones = [];
   const examenes = [];
+  const categoriasSrs = [];
   const sessionIds = new Set();
   const examIds = new Set();
+  const categoryIds = new Set();
 
   for (const monthDir of monthDirs) {
     const files = walkMarkdownFiles(monthDir).sort();
     for (const file of files) {
       const baseName = path.basename(file).toLowerCase();
+      const parentDirName = path.basename(path.dirname(file)).toLowerCase();
       const relPath = path.relative(path.dirname(resolvedRoot), file).replace(/\\/g, '/');
       const raw = fs.readFileSync(file, 'utf8');
 
-      if (/^dia-\d+\.md$/.test(baseName)) {
+      if (parentDirName === 'srs-categorias' && baseName.endsWith('.md')) {
+        const category = parseSrsCategoryMarkdown(raw, relPath);
+        if (categoryIds.has(category.id)) {
+          throw new Error(`ID de categoría SRS duplicado: ${category.id} (${relPath})`);
+        }
+        categoryIds.add(category.id);
+        categoriasSrs.push(category);
+      } else if (/^dia-\d+\.md$/.test(baseName)) {
         const session = parseSessionMarkdown(raw, relPath);
         if (sessionIds.has(session.id)) {
           throw new Error(`ID de sesión duplicado: ${session.id} (${relPath})`);
@@ -75,6 +86,16 @@ export function buildCurriculumFromDirectory(contentDir) {
       a.semana - b.semana ||
       (a.tipo === 'semanal' ? 0 : 1) - (b.tipo === 'semanal' ? 0 : 1)
   );
+  categoriasSrs.sort((a, b) => a.orden - b.orden || a.id.localeCompare(b.id));
+
+  // Cross-reference validation for SRS categories
+  for (const cat of categoriasSrs) {
+    if (cat.sugeridaTras !== 'inicio' && !sessionIds.has(cat.sugeridaTras)) {
+      throw new Error(
+        `[${cat.archivoFuente}] sugerida_tras "${cat.sugeridaTras}" no existe en las sesiones`
+      );
+    }
+  }
 
   // Cross-reference validation: every exam item's repasarDia must exist in sesiones
   for (const exam of examenes) {
@@ -97,6 +118,7 @@ export function buildCurriculumFromDirectory(contentDir) {
     hojaDeRuta,
     sesiones,
     examenes,
+    categoriasSrs,
   };
 }
 
@@ -109,8 +131,9 @@ function runCli() {
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, JSON.stringify(data, null, 2), 'utf8');
 
+  const totalSrsCards = data.categoriasSrs.reduce((acc, c) => acc + c.tarjetas.length, 0);
   console.log(
-    `Contenido sincronizado: ${data.hojaDeRuta.length} semanas en hoja de ruta, ${data.sesiones.length} sesiones, ${data.examenes.length} exámenes.`
+    `Contenido sincronizado: ${data.hojaDeRuta.length} semanas en hoja de ruta, ${data.sesiones.length} sesiones, ${data.examenes.length} exámenes, ${data.categoriasSrs.length} categorías SRS (${totalSrsCards} tarjetas).`
   );
 }
 

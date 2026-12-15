@@ -37,3 +37,4 @@ Sunlit editorial study desk and voice-rehearsal notebook designed for calm, focu
 ## Signature Components
 - **Hourglass 4-Block Rail (`10m SRS · 15m Input · 20m Shadowing · 15m Output`)**: proportional session navigation bar with non-punitive study timer.
 - **Rehearsal Script Card**: actor role badge (`A`/`B`), serif English line, Active-Recall Linen Curtain (click-to-reveal hidden English), ochre `Linking` whisper pill, and inline Shadowing Loop ribbon.
+- **Android MD3 Bottom NavigationBar (`Hoy · Rápido · SRS · Ruta · Ajustes`)**: fixed mobile thumb navigation (`<= 860px`) with 48dp minimum touch targets, pill active container (`--terracotta-soft`), `safe-area-inset-bottom`, and optional warm espresso dark mode (`#171614` / `#22201D` / `#E0724C`) for evening commutes.

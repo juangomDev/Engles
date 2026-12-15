@@ -122,9 +122,31 @@ export interface Exam {
   parteC: OralChallenge[];
 }
 
+export interface SrsCatalogCard {
+  id: string;
+  categoriaId: string;
+  en: string;
+  es: string;
+  pron: string;
+  linking?: string;
+  nota?: string;
+}
+
+export interface SrsCategory {
+  id: string;
+  orden: number;
+  mes: number;
+  titulo: string;
+  descripcion: string;
+  sugeridaTras: string; // 'inicio' o sessionId (ej. 'm1-s1-d2')
+  archivoFuente: string;
+  tarjetas: SrsCatalogCard[];
+}
+
 export interface CurriculumData {
   generadoEn: string;
   hojaDeRuta: RoadmapWeek[];
   sesiones: DailySession[];
   examenes: Exam[];
+  categoriasSrs: SrsCategory[];
 }

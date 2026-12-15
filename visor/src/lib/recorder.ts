@@ -1,4 +1,8 @@
+import { VoiceRecorder } from 'capacitor-voice-recorder';
+import { isNativePlatform } from './platform';
+
 export function isRecordingSupported(): boolean {
+  if (isNativePlatform()) return true;
   return (
     typeof window !== 'undefined' &&
     typeof navigator !== 'undefined' &&
@@ -13,7 +17,28 @@ export interface ActiveRecordingHandle {
 
 export async function startVoiceRecording(): Promise<ActiveRecordingHandle> {
   if (!isRecordingSupported()) {
-    throw new Error('Tu navegador no permite grabar audio aquí. Puedes practicar en voz alta igualmente.');
+    throw new Error(
+      'Tu dispositivo no permite grabar audio aquí. Puedes practicar en voz alta igualmente.'
+    );
+  }
+
+  if (isNativePlatform()) {
+    const perm = await VoiceRecorder.hasAudioRecordingPermission();
+    if (!perm.value) {
+      const req = await VoiceRecorder.requestAudioRecordingPermission();
+      if (!req.value) {
+        throw new Error('Permiso de micrófono denegado.');
+      }
+    }
+    await VoiceRecorder.startRecording();
+    return {
+      stop: async () => {
+        const result = await VoiceRecorder.stopRecording();
+        const mime = result.value.mimeType || 'audio/aac';
+        const base64 = result.value.recordDataBase64 ?? '';
+        return `data:${mime};base64,${base64}`;
+      },
+    };
   }
 
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });

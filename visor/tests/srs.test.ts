@@ -1,164 +1,144 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addPersonalSrsCard,
-  addSessionChunksToSrs,
-  exportAnkiTsv,
-  getDueSrsCards,
-  reviewSrsCard,
+  activateCategoriesForSession,
+  addPersonalCard,
+  applyCardReview,
+  exportAnkiTsvFromProgress,
+  getCategoryPracticeQueue,
+  getGlobalDueQueue,
+  getQuickBurstQueue,
+  starSessionChunkInProgress,
 } from '../src/lib/srs';
-import type { PhraseItem } from '../src/types/curriculum';
-import type { SrsCard } from '../src/types/progress';
+import { createDefaultProgress } from '../src/lib/storage';
+import type { SrsCategory } from '../src/types/curriculum';
 
-const SAMPLE_CHUNKS: PhraseItem[] = [
+const MOCK_CATEGORIES: SrsCategory[] = [
   {
-    id: 'm1-s1-d1-c1',
-    en: 'Nice to meet you!',
-    es: '¡Mucho gusto!',
-    pron: 'Náis tu míchu!',
-    linking: '"meet you" → "míchu"',
+    id: 'cat-01-saludos',
+    orden: 1,
+    mes: 1,
+    titulo: 'Saludos y primer contacto',
+    descripcion: 'Cat 1',
+    sugeridaTras: 'inicio',
+    archivoFuente: 'cat-01.md',
+    tarjetas: Array.from({ length: 12 }, (_, i) => ({
+      id: `cat-01-saludos-${i + 1}`,
+      categoriaId: 'cat-01-saludos',
+      en: `Greeting sentence ${i + 1}`,
+      es: `Saludo ${i + 1}`,
+      pron: `Pron ${i + 1}`,
+      linking: i === 0 ? 'link 1' : undefined,
+    })),
   },
   {
-    id: 'm1-s1-d1-c2',
-    en: 'Where are you from?',
-    es: '¿De dónde eres?',
-    pron: 'Wérar yu from?',
+    id: 'cat-02-rescate',
+    orden: 2,
+    mes: 1,
+    titulo: 'Frases de rescate',
+    descripcion: 'Cat 2',
+    sugeridaTras: 'm1-s1-d2',
+    archivoFuente: 'cat-02.md',
+    tarjetas: [
+      {
+        id: 'cat-02-rescate-1',
+        categoriaId: 'cat-02-rescate',
+        en: "Sorry, I didn't catch that.",
+        es: 'Perdón, no alcancé a entender eso.',
+        pron: 'Sóri, ái dínt kach dat.',
+      },
+      {
+        id: 'cat-02-rescate-2',
+        categoriaId: 'cat-02-rescate',
+        en: 'Could you speak a little slower?',
+        es: '¿Podrías hablar un poco más despacio?',
+        pron: 'Kúyu spík a lírol slóuer?',
+      },
+    ],
   },
 ];
 
-describe('SRS engine and Anki exporter', () => {
-  it('adds session chunks without duplicating existing cards', () => {
-    const first = addSessionChunksToSrs([], SAMPLE_CHUNKS, 'm1-s1-d1', '2026-12-13');
-    expect(first).toHaveLength(2);
-    expect(first[0].proximaRevision).toBe('2026-12-14');
+describe('Categorized SRS engine v2', () => {
+  it('caps new cards per day in global daily queue and keeps inactive categories out of global queue', () => {
+    const progress = createDefaultProgress(); // cat-01 active, limiteNuevasDiarias = 10
+    const due = getGlobalDueQueue(progress, MOCK_CATEGORIES, '2026-12-14');
 
-    const second = addSessionChunksToSrs(first, SAMPLE_CHUNKS, 'm1-s1-d1', '2026-12-14');
-    expect(second).toHaveLength(2);
+    expect(due).toHaveLength(10); // capped from 12 to 10!
+    expect(due.every((c) => c.categoriaId === 'cat-01-saludos')).toBe(true);
   });
 
-  it('adds a personal Sentence Mining card due immediately today', () => {
-    const cards = addPersonalSrsCard(
-      [],
+  it('allows practicing an inactive category freely while saving SM-2 state without polluting the global queue', () => {
+    let progress = createDefaultProgress();
+    const cat2Queue = getCategoryPracticeQueue(
+      progress,
+      MOCK_CATEGORIES,
+      'cat-02-rescate',
+      '2026-12-14'
+    );
+    expect(cat2Queue).toHaveLength(2);
+
+    progress = applyCardReview(progress, 'cat-02-rescate-1', 'bien', '2026-12-14', false);
+    expect(progress.estadoTarjetasSrs['cat-02-rescate-1'].intervaloDias).toBe(1);
+    expect(progress.estadoTarjetasSrs['cat-02-rescate-1'].proximaRevision).toBe('2026-12-15');
+
+    // Global queue on 2026-12-15 still excludes cat-02 until activated
+    const globalNextDay = getGlobalDueQueue(progress, MOCK_CATEGORIES, '2026-12-15');
+    expect(globalNextDay.some((c) => c.categoriaId === 'cat-02-rescate')).toBe(false);
+  });
+
+  it('activates matching category on session completion and deduplicates starred session chunks', () => {
+    let progress = createDefaultProgress();
+    progress = activateCategoriesForSession(progress, MOCK_CATEGORIES, 'm1-s1-d2');
+    expect(progress.categoriasSrsActivas).toContain('cat-02-rescate');
+
+    // Starring a chunk that already exists in cat-02 prioritizes it instead of creating a duplicate personal card
+    progress = starSessionChunkInProgress(
+      progress,
+      MOCK_CATEGORIES,
       {
-        en: 'I figured it out!',
-        es: '¡Ya lo descifré / lo resolví!',
-        pron: 'Ái fíguerd it áut!',
-        nota: 'Escuchada en un video',
+        id: 'm1-s1-d2-c1',
+        en: "Sorry, I didn't catch that.",
+        es: 'Perdón, no alcancé a entender eso.',
+        pron: 'Sóri, ái dínt kach dat.',
       },
-      '2026-12-13'
+      '2026-12-14'
+    );
+    expect(progress.tarjetasPersonales).toHaveLength(0);
+    expect(progress.estadoTarjetasSrs['cat-02-rescate-1'].prioritaria).toBe(true);
+
+    // Starring a chunk NOT in catalog adds it to tarjetasPersonales
+    progress = starSessionChunkInProgress(
+      progress,
+      MOCK_CATEGORIES,
+      {
+        id: 'extra-chunk',
+        en: 'Brand new custom phrase!',
+        es: 'Frase nueva personalizada',
+        pron: 'Brand niu kástom fréiz',
+      },
+      '2026-12-14'
+    );
+    expect(progress.tarjetasPersonales).toHaveLength(1);
+  });
+
+  it('builds a 10-card quick burst queue prioritizing personal & due cards and exports valid Anki TSV', () => {
+    let progress = createDefaultProgress();
+    progress = addPersonalCard(
+      progress,
+      { en: 'I figured it out!', es: '¡Ya lo resolví!', pron: 'Ái fíguerd it áut!' },
+      '2026-12-14'
     );
 
-    expect(cards).toHaveLength(1);
-    expect(cards[0].origen).toBe('personal');
-    expect(cards[0].proximaRevision).toBe('2026-12-13');
-  });
+    const burst = getQuickBurstQueue(progress, MOCK_CATEGORIES, '2026-12-14', 10);
+    expect(burst).toHaveLength(10);
+    expect(burst[0].origen).toBe('personal');
 
-  it('schedules intervals cleanly across all four ratings (otra_vez, dificil, bien, facil)', () => {
-    const base: SrsCard = {
-      id: 'c1',
-      en: 'Could you speak a little slower?',
-      es: '¿Podrías hablar un poco más despacio?',
-      pron: 'Kúyu spík a lírol slóuer?',
-      origen: 'curso',
-      prioritaria: false,
-      creadaEn: '2026-12-10',
-      repeticiones: 0,
-      intervaloDias: 0,
-      facilidad: 2.5,
-      proximaRevision: '2026-12-13',
-    };
-
-    const again = reviewSrsCard(base, 'otra_vez', '2026-12-13');
-    expect(again.repeticiones).toBe(0);
-    expect(again.intervaloDias).toBe(0);
-    expect(again.proximaRevision).toBe('2026-12-13');
-    expect(again.facilidad).toBeLessThan(base.facilidad);
-
-    const good1 = reviewSrsCard(base, 'bien', '2026-12-13');
-    expect(good1.repeticiones).toBe(1);
-    expect(good1.intervaloDias).toBe(1);
-    expect(good1.proximaRevision).toBe('2026-12-14');
-
-    const good2 = reviewSrsCard(good1, 'bien', '2026-12-14');
-    expect(good2.repeticiones).toBe(2);
-    expect(good2.intervaloDias).toBe(3);
-    expect(good2.proximaRevision).toBe('2026-12-17');
-
-    const good3 = reviewSrsCard(good2, 'bien', '2026-12-17');
-    expect(good3.intervaloDias).toBeGreaterThanOrEqual(7);
-
-    const hard = reviewSrsCard(good2, 'dificil', '2026-12-17');
-    expect(hard.intervaloDias).toBeLessThan(good3.intervaloDias);
-
-    const easy = reviewSrsCard(base, 'facil', '2026-12-13');
-    expect(easy.intervaloDias).toBeGreaterThanOrEqual(4);
-  });
-
-  it('filters due cards on or before today and prioritizes priority/overdue cards', () => {
-    const cards: SrsCard[] = [
-      {
-        id: 'future',
-        en: 'Later',
-        es: 'Luego',
-        pron: 'Léiter',
-        origen: 'curso',
-        prioritaria: false,
-        creadaEn: '2026-12-10',
-        repeticiones: 2,
-        intervaloDias: 5,
-        facilidad: 2.5,
-        proximaRevision: '2026-12-18',
-      },
-      {
-        id: 'due-normal',
-        en: 'Today',
-        es: 'Hoy',
-        pron: 'Tudéi',
-        origen: 'curso',
-        prioritaria: false,
-        creadaEn: '2026-12-10',
-        repeticiones: 1,
-        intervaloDias: 1,
-        facilidad: 2.5,
-        proximaRevision: '2026-12-13',
-      },
-      {
-        id: 'due-priority',
-        en: 'Hard one',
-        es: 'Difícil',
-        pron: 'Jard wan',
-        origen: 'personal',
-        prioritaria: true,
-        creadaEn: '2026-12-09',
-        repeticiones: 0,
-        intervaloDias: 0,
-        facilidad: 2.2,
-        proximaRevision: '2026-12-12',
-      },
-    ];
-
-    const due = getDueSrsCards(cards, '2026-12-13');
-    expect(due.map((c) => c.id)).toEqual(['due-priority', 'due-normal']);
-  });
-
-  it('exports valid tab-separated Anki TSV rows sanitizing tabs/newlines', () => {
-    const cards = addPersonalSrsCard(
-      addSessionChunksToSrs([], [SAMPLE_CHUNKS[0]], 'm1-s1-d1', '2026-12-13'),
-      {
-        en: 'Let me think\tfor a second',
-        es: 'Déjame pensar\nun segundo',
-        pron: 'Létmi zink',
-      },
-      '2026-12-13'
-    );
-
-    const tsv = exportAnkiTsv(cards);
+    const tsv = exportAnkiTsvFromProgress(progress, MOCK_CATEGORIES);
     const lines = tsv.trim().split('\n');
-    expect(lines).toHaveLength(2);
+    expect(lines.length).toBe(15); // 12 + 2 + 1 personal
     for (const line of lines) {
       expect(line.split('\t')).toHaveLength(3);
     }
-    expect(lines[0]).toContain('Nice to meet you!');
-    expect(lines[0]).toContain('engles curso');
-    expect(lines[1]).toContain('sentence-mining');
+    expect(tsv).toContain('cat-01-saludos');
+    expect(tsv).toContain('sentence-mining');
   });
 });

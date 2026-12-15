@@ -7,6 +7,7 @@ Por ejemplo, para la Semana 5 (Mes 2):
 - Crea `contenido/mes-02/semana-05/`
 - Copia `contenido/plantillas/plantilla-sesion.md` como `dia-01.md` hasta `dia-05.md`.
 - Copia `contenido/plantillas/plantilla-examen.md` como `examen-semanal.md`.
+- Crea la carpeta `contenido/mes-02/srs-categorias/` y copia `contenido/plantillas/plantilla-srs-categoria.md` para añadir tus categorías SRS del Mes 2 (ej. `cat-09-pasado.md`).
 - Al cerrar el Mes 2, agrega `contenido/mes-02/examen-etapa-2.md` con `tipo: etapa`.
 
 ## 2. Activar la semana en la hoja de ruta

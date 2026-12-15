@@ -1,12 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
-import {
-  curriculum,
-  getNextStudyTarget,
-  roadmapWeeks,
-  sessionsByWeek,
-  stageExams,
-  weeklyExamByWeek,
-} from '../lib/curriculumData';
+import { curriculum, getNextStudyTarget, srsCategories } from '../lib/curriculumData';
 import type { UserProgress } from '../types/progress';
 
 interface DashboardViewProps {
@@ -14,10 +6,9 @@ interface DashboardViewProps {
   dueCount: number;
   onOpenSession: (sessionId: string) => void;
   onOpenExam: (examId: string) => void;
+  onOpenQuickCommute: () => void;
   onOpenSrs: () => void;
-  onExportJson: () => void;
-  onImportJson: (jsonText: string) => void;
-  onExportAnki: () => void;
+  onOpenRoadmap: () => void;
 }
 
 export function DashboardView({
@@ -25,16 +16,10 @@ export function DashboardView({
   dueCount,
   onOpenSession,
   onOpenExam,
+  onOpenQuickCommute,
   onOpenSrs,
-  onExportJson,
-  onImportJson,
-  onExportAnki,
+  onOpenRoadmap,
 }: DashboardViewProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [importNotice, setImportNotice] = useState<{ tone: 'sage' | 'crimson'; text: string } | null>(
-    null
-  );
-
   const completedSet = new Set(progress.sesionesCompletadas);
   const totalSessions = curriculum.sesiones.length;
   const completedCount = curriculum.sesiones.filter((s) => completedSet.has(s.id)).length;
@@ -42,10 +27,9 @@ export function DashboardView({
     (e) => progress.examenes[e.id]?.aprobado
   ).length;
   const progressPct = totalSessions > 0 ? Math.round((completedCount / totalSessions) * 100) : 0;
+  const totalCatalogCards = srsCategories.reduce((sum, c) => sum + c.tarjetas.length, 0);
 
   const nextTarget = getNextStudyTarget(progress);
-  const activeWeeks = roadmapWeeks.filter((w) => w.disponible);
-  const plannedWeeks = roadmapWeeks.filter((w) => !w.disponible);
 
   function handleContinueToday() {
     if (nextTarget.kind === 'session') {
@@ -55,45 +39,41 @@ export function DashboardView({
     }
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        onImportJson(String(reader.result ?? ''));
-        setImportNotice({ tone: 'sage', text: 'Respaldo importado correctamente.' });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'No se pudo importar el archivo.';
-        setImportNotice({ tone: 'crimson', text: message });
-      } finally {
-        if (fileInputRef.current) fileInputRef.current.value = '';
-      }
-    };
-    reader.readAsText(file);
-  }
-
   return (
     <div className="stack-lg">
-      {/* Primary Focal Card */}
+      {/* Commute / Dead-Time Quick Card */}
+      <section className="commute-banner-card" aria-label="Práctica rápida en tiempos muertos">
+        <div className="stack-sm">
+          <span className="eyebrow">🚌 ¿5–10 min libres en traslado o espera?</span>
+          <h2 style={{ fontSize: 20 }}>Modo tiempos muertos (una mano · audífonos)</h2>
+          <p className="note-line">
+            Ráfaga rápida de SRS ({dueCount} pendientes hoy), escucha en bucle o mini-quiz táctil
+            sin hablar en público.
+          </p>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={onOpenQuickCommute}>
+          Abrir Modo tiempos muertos →
+        </button>
+      </section>
+
+      {/* Main Study Focal Card */}
       <section className="hero-study-card" aria-label="Tu sesión de hoy">
         <div>
-          <span className="eyebrow">Tu hora diaria · 10 / 15 / 20 / 15 min</span>
+          <span className="eyebrow">Sesión completa · 10 / 15 / 20 / 15 min</span>
           <h1 style={{ marginTop: 6 }}>{nextTarget.label}</h1>
           <p className="hero-desc">{nextTarget.subtitle}</p>
           <div className="hero-actions">
             <button type="button" className="btn btn-primary" onClick={handleContinueToday}>
               Continuar hoy →
             </button>
-            {dueCount > 0 ? (
-              <button type="button" className="btn btn-secondary" onClick={onOpenSrs}>
-                Repasar {dueCount} {dueCount === 1 ? 'tarjeta' : 'tarjetas'} SRS
-              </button>
-            ) : (
-              <button type="button" className="btn btn-secondary" onClick={onOpenSrs}>
-                Abrir Mis frases (SRS)
-              </button>
-            )}
+            <button type="button" className="btn btn-secondary" onClick={onOpenSrs}>
+              {dueCount > 0
+                ? `Repasar ${dueCount} ${dueCount === 1 ? 'tarjeta' : 'tarjetas'} SRS`
+                : 'Ver categorías SRS'}
+            </button>
+            <button type="button" className="btn btn-soft" onClick={onOpenRoadmap}>
+              Ver ruta completa
+            </button>
           </div>
         </div>
 
@@ -118,197 +98,58 @@ export function DashboardView({
             </strong>
           </div>
           <div className="progress-row">
-            <span className="spanish-line">Tarjetas en tu mazo SRS</span>
-            <strong className="tabular">{progress.tarjetasSrs.length}</strong>
+            <span className="spanish-line">Categorías SRS activas</span>
+            <strong className="tabular">
+              {progress.categoriasSrsActivas.length} / {srsCategories.length}
+            </strong>
+          </div>
+          <div className="progress-row">
+            <span className="spanish-line">Banco total SRS</span>
+            <strong className="tabular">
+              {totalCatalogCards + progress.tarjetasPersonales.length} tarjetas
+            </strong>
           </div>
         </aside>
       </section>
 
-      {/* Active Month 1 Weeks */}
+      {/* Quick Category Preview */}
       <section className="stack-md">
         <div className="section-header">
           <div>
-            <h2>Mes 1 · Etapa 1 (A1 práctico)</h2>
+            <h2>Tus categorías SRS ({srsCategories.length} disponibles sin bloqueos)</h2>
             <p className="section-sub">
-              5 sesiones prácticas por semana + 1 examen comunicativo + 1 día libre o repaso ligero.
+              Pre-creadas por tema para repasar en cualquier momento o sumarlas a tu cola diaria.
             </p>
           </div>
-        </div>
-
-        <div className="weeks-grid">
-          {activeWeeks.map((week) => {
-            const weekSessions = sessionsByWeek.get(week.semana) ?? [];
-            const weekExam = weeklyExamByWeek.get(week.semana);
-            const weekDoneCount = weekSessions.filter((s) => completedSet.has(s.id)).length;
-            const examRecord = weekExam ? progress.examenes[weekExam.id] : undefined;
-
-            return (
-              <article key={week.semana} className="week-card">
-                <div className="week-head">
-                  <div>
-                    <span className="eyebrow">Semana {week.semana}</span>
-                    <h3 style={{ marginTop: 2 }}>{week.titulo}</h3>
-                  </div>
-                  <span
-                    className={
-                      weekDoneCount === weekSessions.length && examRecord?.aprobado
-                        ? 'badge badge-done'
-                        : 'badge badge-active'
-                    }
-                  >
-                    {weekDoneCount}/{weekSessions.length} días
-                  </span>
-                </div>
-
-                <p className="note-line">{week.objetivo}</p>
-
-                <div className="day-list">
-                  {weekSessions.map((session) => {
-                    const isDone = completedSet.has(session.id);
-                    return (
-                      <button
-                        key={session.id}
-                        type="button"
-                        className={isDone ? 'day-row-btn is-done' : 'day-row-btn'}
-                        onClick={() => onOpenSession(session.id)}
-                      >
-                        <span className="day-row-left">
-                          <span className="day-num">Día {session.dia}</span>
-                          <span className="day-title">{session.titulo}</span>
-                        </span>
-                        <span className="note-line">{isDone ? '✓ Listo' : '60 min'}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {weekExam ? (
-                  <button
-                    type="button"
-                    className={examRecord?.aprobado ? 'exam-row-btn is-passed' : 'exam-row-btn'}
-                    onClick={() => onOpenExam(weekExam.id)}
-                  >
-                    <span>Examen Semana {week.semana} · Evaluación comunicativa</span>
-                    <span className="tabular">
-                      {examRecord
-                        ? `${examRecord.aprobado ? '✓ ' : ''}Mejor: ${examRecord.mejorTotal}%`
-                        : 'Pendiente'}
-                    </span>
-                  </button>
-                ) : null}
-              </article>
-            );
-          })}
-        </div>
-
-        {/* Stage 1 Integrative Exam */}
-        {stageExams.map((exam) => {
-          const rec = progress.examenes[exam.id];
-          return (
-            <div key={exam.id} className="card">
-              <div className="section-header">
-                <div>
-                  <span className="eyebrow">Cierre del Mes 1 · Simulación de 5 turnos</span>
-                  <h3 style={{ marginTop: 4 }}>{exam.titulo}</h3>
-                  <p className="note-line" style={{ marginTop: 4 }}>
-                    {exam.descripcion}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className={rec?.aprobado ? 'btn btn-success' : 'btn btn-primary'}
-                  onClick={() => onOpenExam(exam.id)}
-                >
-                  {rec
-                    ? `${rec.aprobado ? '✓ Aprobado' : 'Reintentar'} (${rec.mejorTotal}%)`
-                    : 'Abrir Examen de Etapa 1'}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </section>
-
-      {/* Planned Roadmap Months 2 & 3 */}
-      <section className="stack-md">
-        <div className="section-header">
-          <div>
-            <h2>Meses 2 y 3 · Ruta planificada (Semanas 5 a 12)</h2>
-            <p className="section-sub">
-              Cuando termines el Mes 1, agrega sus archivos Markdown desde{' '}
-              <code>contenido/plantillas/</code> y aparecerán aquí automáticamente.
-            </p>
-          </div>
+          <button type="button" className="btn btn-soft btn-sm" onClick={onOpenSrs}>
+            Gestionar todas →
+          </button>
         </div>
 
         <div className="planned-grid">
-          {plannedWeeks.map((week) => (
-            <article key={week.semana} className="planned-card">
-              <div className="progress-row">
-                <span className="badge badge-planned">Semana {week.semana}</span>
-                <span className="note-line">{week.nivel}</span>
-              </div>
-              <h4>{week.titulo}</h4>
-              <p>{week.objetivo}</p>
-            </article>
-          ))}
+          {srsCategories.map((cat) => {
+            const isActive = progress.categoriasSrsActivas.includes(cat.id);
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className="planned-card"
+                style={{ textAlign: 'left' }}
+                onClick={onOpenSrs}
+              >
+                <div className="progress-row">
+                  <span className={isActive ? 'badge badge-done' : 'badge badge-planned'}>
+                    {isActive ? '✓ En diario' : `${cat.tarjetas.length} tarj.`}
+                  </span>
+                  <span className="note-line">#{cat.orden}</span>
+                </div>
+                <h4>{cat.titulo}</h4>
+                <p>{cat.tarjetas.length} oraciones con audio</p>
+              </button>
+            );
+          })}
         </div>
       </section>
-
-      {/* Backup & Anki Export Bar */}
-      <section className="utility-footer-bar" aria-label="Respaldo y exportación">
-        <div>
-          <strong>Respaldo local y Anki</strong>
-          <p className="note-line">
-            Tu avance se guarda en este navegador. Exporta un respaldo JSON o lleva tu mazo a Anki.
-          </p>
-        </div>
-        <div className="toolbar-group">
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onExportJson}>
-            Exportar progreso (.json)
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            Importar progreso
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            style={{ display: 'none' }}
-            onChange={handleFileChange}
-          />
-          <button
-            type="button"
-            className="btn btn-soft btn-sm"
-            disabled={progress.tarjetasSrs.length === 0}
-            onClick={onExportAnki}
-          >
-            Exportar a Anki (.tsv)
-          </button>
-        </div>
-      </section>
-
-      {importNotice ? (
-        <div
-          className={
-            importNotice.tone === 'sage' ? 'notice-banner notice-sage' : 'notice-banner notice-crimson'
-          }
-          role="status"
-        >
-          <span>{importNotice.text}</span>
-          <button
-            type="button"
-            className="btn btn-soft btn-sm"
-            onClick={() => setImportNotice(null)}
-          >
-            Cerrar
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

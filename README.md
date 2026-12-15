@@ -1,76 +1,88 @@
-# Estudio de Inglés · Plan de Estudios, Guiones de Práctica y Exámenes
+# Estudio de Inglés · App Híbrida para Android y Plan de Estudios Personal
 
-Sistema personal e híbrido para aprender a **comunicarte en inglés practicando solo 1 hora al día**, desde un nivel básico sin hablar (**A1 práctico**) hacia conversaciones cotidianas reales (**A2 / B1 inicial**).
-
-Combina **archivos Markdown limpios e imprimibles** con un **visor web local 100% offline y gratis** que agrega audio normal/lento, repetición espaciada (SRS tipo Anki), *Sentence Mining* personal, modo *shadowing* en bucle (15–30 s), grabación de tu propia voz y exámenes autocalificables.
-
----
-
-## Cómo abrir tu sesión cada día (Windows 11)
-
-1. Haz doble clic en **`iniciar-estudio.bat`**.
-2. Se abrirá automáticamente en tu navegador local (priorizando **Microsoft Edge** para aprovechar las voces gratuitas *Natural* en inglés).
-3. Pulsa **"Continuar hoy →"** para seguir tu rutina diaria de **60 minutos (`10 / 15 / 20 / 15`)**.
-4. Cuando termines de estudiar, cierra la ventana negra de la consola.
+Sistema personal e híbrido para aprender a **comunicarte en inglés practicando solo**, diseñado con un flujo simple:
+- **En tu PC (Windows 11):** actualizas, editas o agregas sesiones, exámenes y categorías SRS en archivos Markdown limpios (`contenido/`).
+- **En tu teléfono Android (100% offline, sin HTTP/HTTPS):** estudias en tus **tiempos muertos y traslados** (5–10 min con una mano y audífonos) o haces tu **sesión diaria completa de 1 hora**, con **recordatorios locales**, **8 categorías SRS pre-creadas (~104 tarjetas) todas disponibles sin bloqueos**, voz nativa offline, grabación de micrófono y guardado permanente.
 
 ---
 
-## Estructura del proyecto
+## 1. Cómo generar e instalar la app en tu Android (sin instalar Android Studio en PC)
+
+Cada vez que haces `git push` a GitHub (o lanzas el flujo manualmente), **GitHub Actions** valida tus Markdown, corre todas las pruebas y compila tu `.apk` gratis:
+
+1. Sube tus cambios a GitHub (`git push`).
+2. Entra a tu repositorio en GitHub → pestaña **Actions** → **Compilar APK Android (Estudio de Inglés)**.
+3. Abre la ejecución más reciente (en verde) y descarga el archivo **`estudio-ingles-android-apk`** (viene dentro de un `.zip`).
+4. Descomprime e instala **`estudio-ingles-android.apk`** en tu teléfono Android *(si es la primera vez, Android te pedirá habilitar "Instalar apps de fuentes desconocidas" para tu navegador o gestor de archivos)*.
+
+> **¡Listo!** Una vez instalado, no necesitas internet, servidores ni navegador para estudiar cada día.
+
+---
+
+## 2. Importante: firma fija del `.apk` (para actualizar con Mes 2 sin perder tu progreso)
+
+Si aún no configuras una firma fija, GitHub Actions genera un `.apk` de prueba (`debug`) que funciona perfecto para probar hoy. **Antes de acumular varias semanas de progreso en tu teléfono**, configura una sola vez tu clave personal en GitHub Secrets para que cada actualización instale *encima* conservando todo tu progreso SRS y exámenes:
+
+1. Genera tu archivo `release.keystore` una sola vez (puedes hacerlo en cualquier PC con Java o desde GitHub Codespaces / Cloud Shell):
+   ```bash
+   keytool -genkey -v -keystore release.keystore -alias engles -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. Convierte el archivo a Base64:
+   - En Linux/macOS/Git Bash: `base64 -w 0 release.keystore`
+   - En PowerShell (Windows): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("release.keystore")) | Set-Clipboard`
+3. En tu repo de GitHub ve a **Settings → Secrets and variables → Actions → New repository secret** y agrega estos 4 secretos:
+   - `ANDROID_KEYSTORE_BASE64`: el texto Base64 del paso anterior
+   - `ANDROID_KEYSTORE_PASSWORD`: contraseña del keystore
+   - `ANDROID_KEY_ALIAS`: `engles`
+   - `ANDROID_KEY_PASSWORD`: contraseña de la clave
+4. Vuelve a ejecutar **Actions → Compilar APK Android → Run workflow** e instala ese `.apk` firmado en tu teléfono. Desde entonces todas tus actualizaciones futuras conservarán tus datos intactos *(y además tienes respaldo manual `.json` en **Ajustes**)*.
+
+---
+
+## 3. Consejos de uso en tu teléfono Android
+
+- **Recordatorios diarios offline:** entra a la pestaña **Ajustes** → activa **Recordatorios diarios SRS** → elige hasta 2 horarios (por ejemplo, tu traslado de ida y tu traslado de vuelta) y pulsa **Probar notificación ahora**.
+- **Voces en inglés offline más naturales en Android:** si la voz suena robótica o falta inglés sin internet, abre **Ajustes de Android → Administración general / Sistema → Idioma → Salida de texto a voz** (o pulsa **Abrir voces de Android** dentro de Ajustes de la app) y descarga el paquete offline **Inglés (Estados Unidos)** en *Servicios de voz de Google*.
+- **Modo tiempos muertos (pestaña `Rápido`):**
+  - **Ráfaga SRS (5 min):** 10 tarjetas con botones grandes para el pulgar y audio automático opcional por audífonos.
+  - **Escucha en bucle / Mini-quiz silencioso:** repasa cualquier categoría con audífonos sin necesidad de hablar en voz alta en público.
+- **Todo disponible sin bloqueos:** las 8 categorías SRS del Mes 1, las 20 sesiones y los 5 exámenes están abiertos desde el Día 1. Si más adelante quieres activar candados progresivos, en **Ajustes** tienes el interruptor opcional.
+
+---
+
+## 4. Cómo abrir también en tu PC (Windows 11)
+
+Si quieres revisar el contenido o imprimir guiones desde tu computadora:
+1. Haz doble clic en **`iniciar-estudio.bat`** (abre `http://localhost:4173`, priorizando Microsoft Edge por sus voces *Natural* en inglés).
+
+---
+
+## 5. Estructura del proyecto y cómo añadir Mes 2 y Mes 3
 
 ```text
 Engles/
-├── iniciar-estudio.bat               # Lanzador diario en 1 clic para Windows
+├── .github/workflows/build-android-apk.yml   # Compilación automática del .apk en GitHub
+├── iniciar-estudio.bat                       # Lanzador local en 1 clic para Windows
 ├── plan-de-estudios/
-│   ├── ruta-12-semanas.md            # Plan maestro completo (Meses 1, 2 y 3)
-│   └── guia-practica-solo.md         # Método 10/15/20/15: SRS, input 80-90%, shadowing y output
+│   ├── ruta-12-semanas.md                    # Plan maestro completo (Meses 1, 2 y 3)
+│   └── guia-practica-solo.md                 # Método 10/15/20/15: SRS, input, shadowing y output
 ├── contenido/
-│   ├── hoja-de-ruta.md               # Mapa de 12 semanas que lee el visor
+│   ├── hoja-de-ruta.md                       # Mapa de 12 semanas
 │   ├── mes-01/
-│   │   ├── semana-01/                # 5 sesiones diarias (dia-01..05.md) + examen-semanal.md
-│   │   ├── semana-02/                # 5 sesiones diarias + examen-semanal.md
-│   │   ├── semana-03/                # 5 sesiones diarias + examen-semanal.md
-│   │   ├── semana-04/                # 5 sesiones diarias + examen-semanal.md
-│   │   └── examen-etapa-1.md         # Examen integrador del Mes 1 (simulación 5 turnos)
-│   └── plantillas/
-│       ├── plantilla-sesion.md       # Plantilla lista para redactar Mes 2 y Mes 3
-│       ├── plantilla-examen.md       # Plantilla de exámenes para Mes 2 y Mes 3
-│       └── guia-formato.md           # Reglas para añadir módulos sin tocar el visor
-└── visor/                            # Aplicación local (Vite + React + TS + pruebas Vitest)
+│   │   ├── semana-01..04/                    # 20 sesiones diarias + 4 exámenes semanales
+│   │   ├── examen-etapa-1.md                 # Examen integrador del Mes 1 (5 turnos)
+│   │   └── srs-categorias/                   # 8 categorías SRS pre-creadas (104 tarjetas)
+│   └── plantillas/                           # Plantillas listas para Mes 2 y Mes 3
+└── visor/                                    # App React + TS + Vite + Capacitor Android + Vitest
 ```
 
----
+Para añadir nuevos módulos desde tu PC, sigue [contenido/plantillas/guia-formato.md](contenido/plantillas/guia-formato.md), valida localmente con `npm --prefix visor test` y sube los cambios con `git push`: GitHub compilará automáticamente tu nuevo `.apk`.
 
-## Voces en inglés más naturales en Windows 11
-
-- **Opción recomendada (gratis):** abre el visor en **Microsoft Edge** y selecciona una voz **Microsoft Aria / Guy / Jenny Online (Natural) - English (United States)** en la barra superior. Suenan mucho más naturales y reflejan mejor los *linking sounds* al hacer *shadowing*.
-- **Si trabajas sin internet y no aparece voz en inglés:**
-  1. Abre **Configuración de Windows → Hora e idioma → Voz**.
-  2. Pulsa **Agregar voces**, busca **Inglés (Estados Unidos)** y agrégala.
-  3. Reinicia el navegador y elige la voz en el visor.
-
----
-
-## Respaldo de progreso, impresión y Anki
-
-- **Respaldo local:** tu avance se guarda automáticamente en el navegador. En el inicio del visor tienes botones para **Exportar progreso (.json)** e **Importar progreso**.
-- **Anki:** en **Repaso SRS y Mis frases** (o en el inicio) puedes pulsar **Exportar a Anki (.tsv)** para importar todas tus tarjetas (del curso + *Sentence Mining*) a Anki en PC o celular.
-- **Imprimir apuntes/guiones:** puedes imprimir cualquier archivo `.md` directamente o usar el botón **🖨 Imprimir guion** dentro de cualquier sesión diaria.
-
----
-
-## Cómo añadir Mes 2 y Mes 3 cuando termines el Mes 1
-
-Sigue los pasos de [contenido/plantillas/guia-formato.md](contenido/plantillas/guia-formato.md) y luego ejecuta:
+## Comandos útiles (PC)
 
 ```powershell
-npm --prefix visor run build
-```
-
-## Comandos de verificación (desarrollo)
-
-```powershell
-npm --prefix visor run sync-content   # Valida los Markdown y regenera curriculum.json
-npm --prefix visor test               # Ejecuta todas las pruebas unitarias, integridad y UI
-npm --prefix visor run build          # Sincroniza contenido + typecheck + build local
-npm --prefix visor run serve          # Sirve visor/dist en http://localhost:4173
+npm --prefix visor run sync-content   # Valida Markdown (sesiones, exámenes y categorías SRS)
+npm --prefix visor test               # Ejecuta las pruebas automáticas (TDD e integridad)
+npm --prefix visor run build          # Sincroniza contenido + typecheck + build web
+npm --prefix visor run cap:sync       # Compila y sincroniza assets en visor/android/
 ```

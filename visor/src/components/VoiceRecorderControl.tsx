@@ -23,7 +23,7 @@ export function VoiceRecorderControl({
 
   useEffect(() => {
     return () => {
-      if (urlRef.current) {
+      if (urlRef.current?.startsWith('blob:')) {
         URL.revokeObjectURL(urlRef.current);
       }
     };
@@ -34,7 +34,7 @@ export function VoiceRecorderControl({
     if (recording && handleRef.current) {
       const nextUrl = await handleRef.current.stop();
       handleRef.current = null;
-      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+      if (urlRef.current?.startsWith('blob:')) URL.revokeObjectURL(urlRef.current);
       urlRef.current = nextUrl;
       setAudioUrl(nextUrl);
       setRecording(false);

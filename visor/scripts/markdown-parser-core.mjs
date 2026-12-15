@@ -513,3 +513,52 @@ export function parseRoadmapMarkdown(markdown, filePath) {
   weeks.sort((a, b) => a.semana - b.semana);
   return weeks;
 }
+
+export function parseSrsCategoryMarkdown(markdown, filePath) {
+  const { frontmatter, body } = splitFrontmatter(markdown, filePath);
+
+  const id = requireNonEmpty(frontmatter.id, 'id', filePath);
+  const orden = requireNumber(frontmatter.orden, 'orden', filePath);
+  const mes = requireNumber(frontmatter.mes, 'mes', filePath);
+  const titulo = requireNonEmpty(frontmatter.titulo, 'titulo', filePath);
+  const descripcion = requireNonEmpty(frontmatter.descripcion, 'descripcion', filePath);
+  const sugeridaTras = requireNonEmpty(frontmatter.sugerida_tras, 'sugerida_tras', filePath);
+
+  const h2 = splitByHeading(body, '## ');
+  const cardsSection = findSection(h2, /Tarjetas/i, '## Tarjetas SRS', filePath);
+  const rawCards = parseGroupedBulletItems(cardsSection, ['EN'], filePath, 'Tarjetas SRS');
+  if (rawCards.length === 0) {
+    throw new Error(`[${filePath}] La categoría SRS debe tener al menos 1 tarjeta`);
+  }
+
+  const seenNormalized = new Set();
+  const tarjetas = rawCards.map((item, idx) => {
+    const en = requireNonEmpty(item.EN, `Tarjeta #${idx + 1} EN`, filePath);
+    const norm = en.toLowerCase();
+    if (seenNormalized.has(norm)) {
+      throw new Error(`[${filePath}] Oración duplicada en categoría SRS: "${en}"`);
+    }
+    seenNormalized.add(norm);
+
+    return {
+      id: `${id}-${idx + 1}`,
+      categoriaId: id,
+      en,
+      es: requireNonEmpty(item.ES, `Tarjeta #${idx + 1} ES`, filePath),
+      pron: requireNonEmpty(item.PRON, `Tarjeta #${idx + 1} PRON`, filePath),
+      ...(item.LINKING ? { linking: item.LINKING.trim() } : {}),
+      ...(item.NOTA ? { nota: item.NOTA.trim() } : {}),
+    };
+  });
+
+  return {
+    id,
+    orden,
+    mes,
+    titulo,
+    descripcion,
+    sugeridaTras,
+    archivoFuente: filePath,
+    tarjetas,
+  };
+}
