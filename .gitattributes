@@ -1,0 +1,5 @@
+# Consistencia de saltos de línea entre Windows y Linux (GitHub Actions)
+* text=auto eol=lf
+*.bat text eol=crlf
+visor/android/gradlew text eol=lf
+*.sh text eol=lf

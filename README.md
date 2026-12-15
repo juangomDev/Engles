@@ -11,9 +11,9 @@ Sistema personal e híbrido para aprender a **comunicarte en inglés practicando
 Cada vez que haces `git push` a GitHub (o lanzas el flujo manualmente), **GitHub Actions** valida tus Markdown, corre todas las pruebas y compila tu `.apk` gratis:
 
 1. Sube tus cambios a GitHub (`git push`).
-2. Entra a tu repositorio en GitHub → pestaña **Actions** → **Compilar APK Android (Estudio de Inglés)**.
-3. Abre la ejecución más reciente (en verde) y descarga el archivo **`estudio-ingles-android-apk`** (viene dentro de un `.zip`).
-4. Descomprime e instala **`estudio-ingles-android.apk`** en tu teléfono Android *(si es la primera vez, Android te pedirá habilitar "Instalar apps de fuentes desconocidas" para tu navegador o gestor de archivos)*.
+2. Espera ~2 minutos a que termine la compilación en **Actions → Compilar APK Android (Estudio de Inglés)**.
+3. En tu teléfono Android abre la sección **Releases** de tu repositorio (o el enlace directo `https://github.com/juangomDev/Engles/releases/latest/download/estudio-ingles-android.apk` si tu repo es público) y toca **`estudio-ingles-android.apk`** directamente — **sin `.zip` ni descomprimir**.
+4. Toca el archivo descargado y pulsa **Instalar / Actualizar** *(la primera vez Android pedirá habilitar "Instalar apps de fuentes desconocidas" para tu navegador)*.
 
 > **¡Listo!** Una vez instalado, no necesitas internet, servidores ni navegador para estudiar cada día.
 
