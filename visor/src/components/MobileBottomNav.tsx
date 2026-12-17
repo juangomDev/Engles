@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react';
+import { BoltIcon, CardsIcon, HomeIcon, MapIcon, SettingsIcon } from './AppIcons';
+
 export type TopTab = 'hoy' | 'rapido' | 'srs' | 'ruta' | 'ajustes';
 
 interface MobileBottomNavProps {
@@ -6,12 +9,12 @@ interface MobileBottomNavProps {
   onSelectTab: (tab: TopTab) => void;
 }
 
-const ITEMS: Array<{ id: TopTab; label: string; icon: string }> = [
-  { id: 'hoy', label: 'Hoy', icon: '☀' },
-  { id: 'rapido', label: 'Rápido', icon: '⚡' },
-  { id: 'srs', label: 'SRS', icon: '🗂' },
-  { id: 'ruta', label: 'Ruta', icon: '🗺' },
-  { id: 'ajustes', label: 'Ajustes', icon: '⚙' },
+const ITEMS: Array<{ id: TopTab; label: string; icon: ReactNode }> = [
+  { id: 'hoy', label: 'Hoy', icon: <HomeIcon size={18} /> },
+  { id: 'rapido', label: 'Rápido', icon: <BoltIcon size={18} /> },
+  { id: 'srs', label: 'SRS', icon: <CardsIcon size={18} /> },
+  { id: 'ruta', label: 'Ruta', icon: <MapIcon size={18} /> },
+  { id: 'ajustes', label: 'Ajustes', icon: <SettingsIcon size={18} /> },
 ];
 
 export function MobileBottomNav({ activeTab, dueCount, onSelectTab }: MobileBottomNavProps) {

@@ -1,14 +1,16 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { sessionsById, srsCategories } from '../lib/curriculumData';
 import { speechController } from '../lib/speech';
 import { getCategoryPracticeQueue, isCategoryLocked } from '../lib/srs';
 import type { ResolvedSrsCard, SrsRating, UserProgress } from '../types/progress';
+import { BulbIcon, LockIcon, PlayIcon, SlowSpeedIcon } from './AppIcons';
 
 interface SrsDeckViewProps {
   progress: UserProgress;
   todayIso: string;
   globalDueCards: ResolvedSrsCard[];
   selectedVoice: SpeechSynthesisVoice | null;
+  focusCategoriesSignal?: number;
   onReviewCard: (cardId: string, rating: SrsRating, countNewQuota: boolean) => void;
   onToggleCategoryActive: (categoryId: string) => void;
   onAddPersonalCard: (en: string, es: string, pron?: string, nota?: string) => void;
@@ -21,6 +23,7 @@ export function SrsDeckView({
   todayIso,
   globalDueCards,
   selectedVoice,
+  focusCategoriesSignal,
   onReviewCard,
   onToggleCategoryActive,
   onAddPersonalCard,
@@ -37,6 +40,13 @@ export function SrsDeckView({
   const [pron, setPron] = useState('');
   const [nota, setNota] = useState('');
   const [formMsg, setFormMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!focusCategoriesSignal) return;
+    setPracticeCategoryId(null);
+    const el = document.getElementById('srs-categories-section');
+    el?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, [focusCategoriesSignal]);
 
   const activeCategorySet = new Set(progress.categoriasSrsActivas);
   const practiceCategory = practiceCategoryId
@@ -114,14 +124,14 @@ export function SrsDeckView({
                 className="btn btn-primary btn-sm"
                 onClick={() => speak(currentPracticeCard.en, 1.0)}
               >
-                ▶ Normal
+                <PlayIcon size={13} /> Normal
               </button>
               <button
                 type="button"
                 className="btn btn-soft btn-sm"
                 onClick={() => speak(currentPracticeCard.en, 0.72)}
               >
-                🐢 Lento
+                <SlowSpeedIcon size={14} /> Lento
               </button>
             </div>
           </div>
@@ -144,7 +154,9 @@ export function SrsDeckView({
                 <span className="badge badge-linking">Linking: {currentPracticeCard.linking}</span>
               ) : null}
               {currentPracticeCard.nota ? (
-                <p className="note-line">💡 {currentPracticeCard.nota}</p>
+                <p className="note-line">
+                  <BulbIcon size={14} /> {currentPracticeCard.nota}
+                </p>
               ) : null}
 
               <div className="srs-rating-grid" style={{ marginTop: 8 }}>
@@ -212,14 +224,14 @@ export function SrsDeckView({
                   className="btn btn-primary btn-sm"
                   onClick={() => speak(currentGlobalCard.en, 1.0)}
                 >
-                  ▶ Normal
+                  <PlayIcon size={13} /> Normal
                 </button>
                 <button
                   type="button"
                   className="btn btn-soft btn-sm"
                   onClick={() => speak(currentGlobalCard.en, 0.72)}
                 >
-                  🐢 Lento
+                  <SlowSpeedIcon size={14} /> Lento
                 </button>
               </div>
             </div>
@@ -244,7 +256,9 @@ export function SrsDeckView({
                   <span className="badge badge-linking">Linking: {currentGlobalCard.linking}</span>
                 ) : null}
                 {currentGlobalCard.nota ? (
-                  <p className="note-line">💡 {currentGlobalCard.nota}</p>
+                  <p className="note-line">
+                    <BulbIcon size={14} /> {currentGlobalCard.nota}
+                  </p>
                 ) : null}
 
                 <div className="srs-rating-grid" style={{ marginTop: 8 }}>
@@ -284,7 +298,7 @@ export function SrsDeckView({
       </section>
 
       {/* Pre-created Categories Grid */}
-      <section className="stack-md">
+      <section id="srs-categories-section" className="stack-md">
         <div>
           <h2>Categorías SRS del Mes 1 ({srsCategories.length})</h2>
           <p className="section-sub">
@@ -323,8 +337,8 @@ export function SrsDeckView({
                 {locked ? (
                   <div className="notice-banner notice-ochre">
                     <span>
-                      🔒 Bloqueada hasta completar {cat.sugeridaTras} (puedes desactivar candados en
-                      Ajustes).
+                      <LockIcon size={14} /> Bloqueada hasta completar {cat.sugeridaTras} (puedes
+                      desactivar candados en Ajustes).
                     </span>
                   </div>
                 ) : (

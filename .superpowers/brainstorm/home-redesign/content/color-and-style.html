@@ -1,0 +1,551 @@
+<h2>¿Qué paleta profesional encaja mejor con tu app Android?</h2>
+<p class="subtitle">
+  Las tres propuestas cambian la tipografía editorial por <strong>sans-serif nativa (MD3)</strong>, reemplazan emojis por iconos vectoriales y ponen <strong>tu sesión del día arriba</strong> con acceso rápido a tiempos muertos. Haz clic en la que más te convenza.
+</p>
+
+<style>
+  .phone-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 20px;
+    margin-top: 16px;
+  }
+  .phone-option {
+    cursor: pointer;
+    border-radius: 16px;
+    padding: 12px;
+    border: 2px solid transparent;
+    background: rgba(255,255,255,0.03);
+    transition: border-color 150ms ease, transform 150ms ease, background 150ms ease;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .phone-option:hover {
+    transform: translateY(-2px);
+    background: rgba(255,255,255,0.06);
+  }
+  .phone-option.selected {
+    border-color: #60a5fa;
+    background: rgba(96, 165, 250, 0.08);
+  }
+  .phone-frame {
+    border-radius: 22px;
+    overflow: hidden;
+    border: 3px solid #2b2f36;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    min-height: 510px;
+  }
+  .m3-topbar {
+    padding: 12px 14px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--m-hairline);
+  }
+  .m3-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .m3-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--m-text);
+  }
+  .m3-sub {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--m-muted);
+  }
+  .m3-chip {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--m-primary-soft);
+    color: var(--m-primary);
+  }
+  .m3-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+  .m3-hero {
+    background: var(--m-surface-high);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border: 1px solid var(--m-hairline);
+  }
+  .m3-kicker {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--m-primary);
+  }
+  .m3-hero-h {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--m-text);
+  }
+  .m3-hero-p {
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--m-text-sec);
+  }
+  .m3-blocks {
+    display: flex;
+    gap: 4px;
+    margin: 2px 0;
+  }
+  .m3-block-pill {
+    flex: 1;
+    font-size: 9.5px;
+    font-weight: 600;
+    text-align: center;
+    padding: 4px 2px;
+    border-radius: 6px;
+    background: var(--m-surface-top);
+    color: var(--m-text-sec);
+    font-variant-numeric: tabular-nums;
+  }
+  .m3-btn-primary {
+    margin-top: 2px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--m-primary);
+    color: var(--m-on-primary);
+    font-size: 12.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .m3-row-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .m3-stat-card {
+    background: var(--m-surface-low);
+    border-radius: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--m-hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .m3-stat-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--m-muted);
+  }
+  .m3-stat-val {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--m-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .m3-bar {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--m-surface-top);
+    overflow: hidden;
+  }
+  .m3-bar > span {
+    display: block;
+    height: 100%;
+    width: 24%;
+    background: var(--m-secondary);
+    border-radius: 999px;
+  }
+  .m3-quick-tile {
+    background: var(--m-primary-soft);
+    border-radius: 14px;
+    padding: 11px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .m3-quick-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .m3-icon-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--m-primary);
+    color: var(--m-on-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .m3-quick-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--m-text);
+  }
+  .m3-quick-sub {
+    font-size: 10px;
+    color: var(--m-text-sec);
+  }
+  .m3-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 6px 4px 8px;
+    background: var(--m-surface-low);
+    border-top: 1px solid var(--m-hairline);
+  }
+  .m3-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--m-muted);
+    position: relative;
+  }
+  .m3-nav-pill {
+    width: 38px;
+    height: 22px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .m3-nav-item.active {
+    color: var(--m-primary);
+  }
+  .m3-nav-item.active .m3-nav-pill {
+    background: var(--m-primary-soft);
+  }
+  .m3-badge {
+    position: absolute;
+    top: -1px;
+    right: 6px;
+    background: var(--m-primary);
+    color: var(--m-on-primary);
+    font-size: 8.5px;
+    font-weight: 700;
+    padding: 0 4px;
+    border-radius: 999px;
+  }
+  .palette-meta h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+  }
+  .palette-meta p {
+    margin: 0;
+    font-size: 13px;
+    opacity: 0.8;
+    line-height: 1.4;
+  }
+  .swatches {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 11px;
+    opacity: 0.75;
+  }
+  .swatch-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  /* Option A: Slate & Cobalt Indigo */
+  .theme-indigo {
+    --m-bg: #0e131a;
+    --m-surface-low: #151c26;
+    --m-surface-high: #1b2431;
+    --m-surface-top: #243041;
+    --m-text: #f1f5f9;
+    --m-text-sec: #b6c2d2;
+    --m-muted: #7f8ea3;
+    --m-primary: #7c9cff;
+    --m-on-primary: #09132b;
+    --m-primary-soft: rgba(124, 156, 255, 0.16);
+    --m-secondary: #34d399;
+    --m-hairline: rgba(241, 245, 249, 0.08);
+    background: var(--m-bg);
+  }
+  /* Option B: Midnight Teal & Mint */
+  .theme-teal {
+    --m-bg: #0b1416;
+    --m-surface-low: #122024;
+    --m-surface-high: #172a2f;
+    --m-surface-top: #203940;
+    --m-text: #eef6f7;
+    --m-text-sec: #b2c8cc;
+    --m-muted: #77949a;
+    --m-primary: #2dd4bf;
+    --m-on-primary: #042521;
+    --m-primary-soft: rgba(45, 212, 191, 0.15);
+    --m-secondary: #38bdf8;
+    --m-hairline: rgba(238, 246, 247, 0.08);
+    background: var(--m-bg);
+  }
+  /* Option C: Graphite & MD3 Royal Blue */
+  .theme-blue {
+    --m-bg: #111318;
+    --m-surface-low: #191c23;
+    --m-surface-high: #21252e;
+    --m-surface-top: #2b303c;
+    --m-text: #f2f4f8;
+    --m-text-sec: #c0c6d4;
+    --m-muted: #8b93a5;
+    --m-primary: #8ab4f8;
+    --m-on-primary: #0b1d3a;
+    --m-primary-soft: rgba(138, 180, 248, 0.16);
+    --m-secondary: #81c995;
+    --m-hairline: rgba(242, 244, 248, 0.08);
+    background: var(--m-bg);
+  }
+</style>
+
+<div class="phone-grid">
+  <!-- Option A -->
+  <div class="phone-option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="phone-frame theme-indigo">
+      <div class="m3-topbar">
+        <div class="m3-brand">
+          <span class="m3-title">Hoy</span>
+          <span class="m3-sub">Estudio offline · Mes 1</span>
+        </div>
+        <span class="m3-chip">A1 → B1</span>
+      </div>
+      <div class="m3-body">
+        <div class="m3-hero">
+          <span class="m3-kicker">Sesión de hoy · 60 min</span>
+          <div class="m3-hero-h">Semana 1 · Día 1: Saludar y presentarte</div>
+          <div class="m3-hero-p">Responder con naturalidad en tu primer encuentro.</div>
+          <div class="m3-blocks">
+            <span class="m3-block-pill">10m SRS</span>
+            <span class="m3-block-pill">15m Input</span>
+            <span class="m3-block-pill">20m Voz</span>
+            <span class="m3-block-pill">15m Reto</span>
+          </div>
+          <div class="m3-btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            Iniciar sesión
+          </div>
+        </div>
+
+        <div class="m3-row-2col">
+          <div class="m3-stat-card">
+            <span class="m3-stat-label">Avance Mes 1</span>
+            <span class="m3-stat-val">0%</span>
+            <div class="m3-bar"><span></span></div>
+            <span class="m3-sub">0 / 20 sesiones</span>
+          </div>
+          <div class="m3-stat-card">
+            <span class="m3-stat-label">Repaso SRS</span>
+            <span class="m3-stat-val">10</span>
+            <span class="m3-sub">pendientes hoy</span>
+          </div>
+        </div>
+
+        <div class="m3-quick-tile">
+          <div class="m3-quick-left">
+            <div class="m3-icon-circle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v7c0 1.1.9 2 2 2h4v-8H5v-1a7 7 0 0 1 14 0v1h-4v8h4c1.1 0 2-.9 2-2v-7a9 9 0 0 0-9-9z"/></svg>
+            </div>
+            <div>
+              <div class="m3-quick-title">Modo tiempos muertos</div>
+              <div class="m3-quick-sub">5–10 min · una mano · audífonos</div>
+            </div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+      <div class="m3-nav">
+        <div class="m3-nav-item active"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div>Hoy</div>
+        <div class="m3-nav-item"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg></div>Rápido</div>
+        <div class="m3-nav-item"><span class="m3-badge">10</span><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg></div>SRS</div>
+        <div class="m3-nav-item"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M14 6l-4-2-6 3v13l6-3 4 2 6-3V3l-6 3z"/></svg></div>Ruta</div>
+        <div class="m3-nav-item"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3a7.96 7.96 0 0 0-.47-1.93l1.7-1.32-1.5-2.6-2 .8a7.9 7.9 0 0 0-1.67-.97L16.7 2h-3.4l-.3 2.08a7.9 7.9 0 0 0-1.67.97l-2-.8-1.5 2.6 1.7 1.32A7.96 7.96 0 0 0 9.06 11H7v3h2.06c.1.68.26 1.33.47 1.93l-1.7 1.32 1.5 2.6 2-.8c.52.4 1.08.73 1.67.97L13.3 22h3.4l.3-2.08c.59-.24 1.15-.57 1.67-.97l2 .8 1.5-2.6-1.7-1.32c.21-.6.37-1.25.47-1.93H23v-3h-2.06z"/></svg></div>Ajustes</div>
+      </div>
+    </div>
+    <div class="palette-meta">
+      <h3>A · Slate &amp; Índigo (Recomendada)</h3>
+      <p>Azul pizarra oscuro con acento índigo limpio y verde esmeralda para progreso. Look de app técnica/profesional (estilo Linear / Duolingo Pro).</p>
+      <div class="swatches">
+        <span class="swatch-dot" style="background:#0e131a"></span>
+        <span class="swatch-dot" style="background:#1b2431"></span>
+        <span class="swatch-dot" style="background:#7c9cff"></span>
+        <span class="swatch-dot" style="background:#34d399"></span>
+        <span>+ Modo claro: #F6F8FB / #3B5BDB</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option B -->
+  <div class="phone-option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="phone-frame theme-teal">
+      <div class="m3-topbar">
+        <div class="m3-brand">
+          <span class="m3-title">Hoy</span>
+          <span class="m3-sub">Estudio offline · Mes 1</span>
+        </div>
+        <span class="m3-chip">A1 → B1</span>
+      </div>
+      <div class="m3-body">
+        <div class="m3-hero">
+          <span class="m3-kicker">Sesión de hoy · 60 min</span>
+          <div class="m3-hero-h">Semana 1 · Día 1: Saludar y presentarte</div>
+          <div class="m3-hero-p">Responder con naturalidad en tu primer encuentro.</div>
+          <div class="m3-blocks">
+            <span class="m3-block-pill">10m SRS</span>
+            <span class="m3-block-pill">15m Input</span>
+            <span class="m3-block-pill">20m Voz</span>
+            <span class="m3-block-pill">15m Reto</span>
+          </div>
+          <div class="m3-btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            Iniciar sesión
+          </div>
+        </div>
+
+        <div class="m3-row-2col">
+          <div class="m3-stat-card">
+            <span class="m3-stat-label">Avance Mes 1</span>
+            <span class="m3-stat-val">0%</span>
+            <div class="m3-bar"><span></span></div>
+            <span class="m3-sub">0 / 20 sesiones</span>
+          </div>
+          <div class="m3-stat-card">
+            <span class="m3-stat-label">Repaso SRS</span>
+            <span class="m3-stat-val">10</span>
+            <span class="m3-sub">pendientes hoy</span>
+          </div>
+        </div>
+
+        <div class="m3-quick-tile">
+          <div class="m3-quick-left">
+            <div class="m3-icon-circle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v7c0 1.1.9 2 2 2h4v-8H5v-1a7 7 0 0 1 14 0v1h-4v8h4c1.1 0 2-.9 2-2v-7a9 9 0 0 0-9-9z"/></svg>
+            </div>
+            <div>
+              <div class="m3-quick-title">Modo tiempos muertos</div>
+              <div class="m3-quick-sub">5–10 min · una mano · audífonos</div>
+            </div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+      <div class="m3-nav">
+        <div class="m3-nav-item active"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div>Hoy</div>
+        <div class="m3-nav-item"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg></div>Rápido</div>
+        <div class="m3-nav-item"><span class="m3-badge">10</span><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg></div>SRS</div>
+        <div class="m3-nav-item"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M14 6l-4-2-6 3v13l6-3 4 2 6-3V3l-6 3z"/></svg></div>Ruta</div>
+        <div class="m3-nav-item"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3a7.96 7.96 0 0 0-.47-1.93l1.7-1.32-1.5-2.6-2 .8a7.9 7.9 0 0 0-1.67-.97L16.7 2h-3.4l-.3 2.08a7.9 7.9 0 0 0-1.67.97l-2-.8-1.5 2.6 1.7 1.32A7.96 7.96 0 0 0 9.06 11H7v3h2.06c.1.68.26 1.33.47 1.93l-1.7 1.32 1.5 2.6 2-.8c.52.4 1.08.73 1.67.97L13.3 22h3.4l.3-2.08c.59-.24 1.15-.57 1.67-.97l2 .8 1.5-2.6-1.7-1.32c.21-.6.37-1.25.47-1.93H23v-3h-2.06z"/></svg></div>Ajustes</div>
+      </div>
+    </div>
+    <div class="palette-meta">
+      <h3>B · Midnight Teal</h3>
+      <p>Petroleo profundo con acento turquesa nítido. Más fresco y energético, con buen descanso visual para estudio nocturno.</p>
+      <div class="swatches">
+        <span class="swatch-dot" style="background:#0b1416"></span>
+        <span class="swatch-dot" style="background:#172a2f"></span>
+        <span class="swatch-dot" style="background:#2dd4bf"></span>
+        <span class="swatch-dot" style="background:#38bdf8"></span>
+        <span>+ Modo claro: #F3F8F8 / #0F766E</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option C -->
+  <div class="phone-option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="phone-frame theme-blue">
+      <div class="m3-topbar">
+        <div class="m3-brand">
+          <span class="m3-title">Hoy</span>
+          <span class="m3-sub">Estudio offline · Mes 1</span>
+        </div>
+        <span class="m3-chip">A1 → B1</span>
+      </div>
+      <div class="m3-body">
+        <div class="m3-hero">
+          <span class="m3-kicker">Sesión de hoy · 60 min</span>
+          <div class="m3-hero-h">Semana 1 · Día 1: Saludar y presentarte</div>
+          <div class="m3-hero-p">Responder con naturalidad en tu primer encuentro.</div>
+          <div class="m3-blocks">
+            <span class="m3-block-pill">10m SRS</span>
+            <span class="m3-block-pill">15m Input</span>
+            <span class="m3-block-pill">20m Voz</span>
+            <span class="m3-block-pill">15m Reto</span>
+          </div>
+          <div class="m3-btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            Iniciar sesión
+          </div>
+        </div>
+
+        <div class="m3-row-2col">
+          <div class="m3-stat-card">
+            <span class="m3-stat-label">Avance Mes 1</span>
+            <span class="m3-stat-val">0%</span>
+            <div class="m3-bar"><span></span></div>
+            <span class="m3-sub">0 / 20 sesiones</span>
+          </div>
+          <div class="m3-stat-card">
+            <span class="m3-stat-label">Repaso SRS</span>
+            <span class="m3-stat-val">10</span>
+            <span class="m3-sub">pendientes hoy</span>
+          </div>
+        </div>
+
+        <div class="m3-quick-tile">
+          <div class="m3-quick-left">
+            <div class="m3-icon-circle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v7c0 1.1.9 2 2 2h4v-8H5v-1a7 7 0 0 1 14 0v1h-4v8h4c1.1 0 2-.9 2-2v-7a9 9 0 0 0-9-9z"/></svg>
+            </div>
+            <div>
+              <div class="m3-quick-title">Modo tiempos muertos</div>
+              <div class="m3-quick-sub">5–10 min · una mano · audífonos</div>
+            </div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+      <div class="m3-nav">
+        <div class="m3-nav-item active"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div>Hoy</div>
+        <div class="m3-nav-item"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg></div>Rápido</div>
+        <div class="m3-nav-item"><span class="m3-badge">10</span><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg></div>SRS</div>
+        <div class="m3-nav-item"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M14 6l-4-2-6 3v13l6-3 4 2 6-3V3l-6 3z"/></svg></div>Ruta</div>
+        <div class="m3-nav-item"><div class="m3-nav-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3a7.96 7.96 0 0 0-.47-1.93l1.7-1.32-1.5-2.6-2 .8a7.9 7.9 0 0 0-1.67-.97L16.7 2h-3.4l-.3 2.08a7.9 7.9 0 0 0-1.67.97l-2-.8-1.5 2.6 1.7 1.32A7.96 7.96 0 0 0 9.06 11H7v3h2.06c.1.68.26 1.33.47 1.93l-1.7 1.32 1.5 2.6 2-.8c.52.4 1.08.73 1.67.97L13.3 22h3.4l.3-2.08c.59-.24 1.15-.57 1.67-.97l2 .8 1.5-2.6-1.7-1.32c.21-.6.37-1.25.47-1.93H23v-3h-2.06z"/></svg></div>Ajustes</div>
+      </div>
+    </div>
+    <div class="palette-meta">
+      <h3>C · Grafito &amp; Azul Pixel (MD3 Clásico)</h3>
+      <p>Gris grafito neutro con azul Google/Pixel. Máxima sobriedad y aspecto 100% nativo del sistema Android.</p>
+      <div class="swatches">
+        <span class="swatch-dot" style="background:#111318"></span>
+        <span class="swatch-dot" style="background:#21252e"></span>
+        <span class="swatch-dot" style="background:#8ab4f8"></span>
+        <span class="swatch-dot" style="background:#81c995"></span>
+        <span>+ Modo claro: #F8F9FA / #1A73E8</span>
+      </div>
+    </div>
+  </div>
+</div>

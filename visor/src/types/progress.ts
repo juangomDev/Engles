@@ -82,4 +82,5 @@ export interface UserProgress {
   borradoresOutput: Record<string, string>;
   ultimoIdAbierto: string | null;
   preferenciasAudio: AudioPreferences;
+  diasEstudio?: string[];
 }

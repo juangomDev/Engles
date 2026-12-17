@@ -3,6 +3,14 @@ import { buildCommuteQuiz } from '../lib/commuteQuiz';
 import { srsCategories } from '../lib/curriculumData';
 import { speechController } from '../lib/speech';
 import type { ResolvedSrsCard, SrsRating } from '../types/progress';
+import {
+  BoltIcon,
+  HeadphonesIcon,
+  PlayIcon,
+  RepeatIcon,
+  SlowSpeedIcon,
+  TargetIcon,
+} from './AppIcons';
 
 type CommuteMode = 'menu' | 'burst' | 'headphones' | 'quiz';
 
@@ -107,7 +115,7 @@ export function QuickCommuteView({
             setMode('burst');
           }}
         >
-          ⚡ Empezar ráfaga SRS ({burstCards.length})
+          <BoltIcon size={15} /> Empezar ráfaga SRS ({burstCards.length})
         </button>
         <button
           type="button"
@@ -117,14 +125,14 @@ export function QuickCommuteView({
             setMode('headphones');
           }}
         >
-          🎧 Escucha con audífonos
+          <HeadphonesIcon size={15} /> Escucha con audífonos
         </button>
         <button
           type="button"
           className={mode === 'quiz' ? 'btn btn-primary' : 'btn btn-secondary'}
           onClick={startQuiz}
         >
-          🎯 Mini-quiz silencioso
+          <TargetIcon size={15} /> Mini-quiz silencioso
         </button>
       </div>
 
@@ -160,10 +168,10 @@ export function QuickCommuteView({
                 className="btn btn-secondary"
                 onClick={() => setMode('headphones')}
               >
-                🎧 Escuchar bucle
+                <HeadphonesIcon size={15} /> Escuchar bucle
               </button>
               <button type="button" className="btn btn-soft" onClick={startQuiz}>
-                🎯 Mini-quiz (5)
+                <TargetIcon size={15} /> Mini-quiz (5)
               </button>
             </div>
           </article>
@@ -195,14 +203,14 @@ export function QuickCommuteView({
                     className="btn btn-primary btn-sm"
                     onClick={() => speechController.speakText(currentBurstCard.en, 1.0, selectedVoice)}
                   >
-                    ▶ Normal
+                    <PlayIcon size={13} /> Normal
                   </button>
                   <button
                     type="button"
                     className="btn btn-soft btn-sm"
                     onClick={() => speechController.speakText(currentBurstCard.en, 0.72, selectedVoice)}
                   >
-                    🐢 Lento
+                    <SlowSpeedIcon size={14} /> Lento
                   </button>
                 </div>
               </div>
@@ -307,9 +315,9 @@ export function QuickCommuteView({
                   setLoopRate(Number(e.target.value));
                 }}
               >
-                <option value="0.72">🐢 Lento (0.72x · claridad máxima)</option>
-                <option value="0.95">▶ Natural (0.95x · ritmo diario)</option>
-                <option value="1.05">⚡ Ágil (1.05x · oído rápido)</option>
+                <option value="0.72">Lento (0.72x · claridad máxima)</option>
+                <option value="0.95">Natural (0.95x · ritmo diario)</option>
+                <option value="1.05">Ágil (1.05x · oído rápido)</option>
               </select>
             </label>
           </div>
@@ -321,7 +329,7 @@ export function QuickCommuteView({
               </button>
             ) : (
               <button type="button" className="btn btn-primary" onClick={startHeadphonesLoop}>
-                🔁 Reproducir categoría en bucle
+                <RepeatIcon size={15} /> Reproducir categoría en bucle
               </button>
             )}
           </div>
@@ -413,14 +421,14 @@ export function QuickCommuteView({
                     className="btn btn-primary btn-sm"
                     onClick={() => speechController.speakText(currentQuiz.audioEn, 1.0, selectedVoice)}
                   >
-                    ▶ Normal
+                    <PlayIcon size={13} /> Normal
                   </button>
                   <button
                     type="button"
                     className="btn btn-soft btn-sm"
                     onClick={() => speechController.speakText(currentQuiz.audioEn, 0.72, selectedVoice)}
                   >
-                    🐢 Lento
+                    <SlowSpeedIcon size={14} /> Lento
                   </button>
                 </div>
               </div>

@@ -38,12 +38,14 @@ import {
   recordExamAttempt,
   saveProgress,
 } from './lib/storage';
+import { calculateStudyStreak, recordStudyDay } from './lib/streak';
 import type { DailySession, PhraseItem } from './types/curriculum';
 import type { SrsRating, UserProgress } from './types/progress';
 import { DashboardView } from './components/DashboardView';
 import { ExamView } from './components/ExamView';
 import { GuideView } from './components/GuideView';
 import { MobileBottomNav, type TopTab } from './components/MobileBottomNav';
+import { PlayIcon } from './components/AppIcons';
 import { QuickCommuteView } from './components/QuickCommuteView';
 import { RoadmapView } from './components/RoadmapView';
 import { SessionView } from './components/SessionView';
@@ -65,6 +67,7 @@ initNativeStorageBridge();
 export function App() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
   const [route, setRoute] = useState<ActiveRoute>({ view: 'hoy' });
+  const [srsCategoriesSignal, setSrsCategoriesSignal] = useState(0);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() =>
     isSpeechSupported() && typeof window !== 'undefined' && 'speechSynthesis' in window
       ? window.speechSynthesis.getVoices()
@@ -88,9 +91,18 @@ export function App() {
     saveProgress(progress);
   }, [progress]);
 
-  // Apply light/dark/system theme cleanly
+  // Apply light/dark/system theme and sync browser theme-color cleanly
   useEffect(() => {
     document.documentElement.dataset.theme = progress.tema;
+    const isDark =
+      progress.tema === 'oscuro' ||
+      (progress.tema === 'sistema' &&
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#0953b8' : '#f4f7fc');
+    }
   }, [progress.tema]);
 
   // Apply Keep-Awake preference cleanly
@@ -143,6 +155,7 @@ export function App() {
   }, [route]);
 
   const todayIso = getTodayIso();
+  const streakDays = calculateStudyStreak(progress, todayIso);
   const englishVoices = getEnglishVoices(voices);
   const selectedVoice = pickBestEnglishVoice(voices, progress.preferenciasAudio.voiceName);
   const globalDueCards = getGlobalDueQueue(progress, srsCategories, todayIso);
@@ -168,6 +181,12 @@ export function App() {
     window.scrollTo?.({ top: 0 });
   }
 
+  function openSrsCategories() {
+    speechController.stop();
+    setRoute({ view: 'srs' });
+    setSrsCategoriesSignal((n) => n + 1);
+  }
+
   function openSession(sessionId: string, returnTo: TopTab = activeTopTab) {
     if (!sessionsById.has(sessionId)) return;
     speechController.stop();
@@ -184,7 +203,10 @@ export function App() {
   }
 
   function handleReviewCard(cardId: string, rating: SrsRating, countNewQuota: boolean) {
-    setProgress((prev) => applyCardReview(prev, cardId, rating, getTodayIso(), countNewQuota));
+    const today = getTodayIso();
+    setProgress((prev) =>
+      recordStudyDay(applyCardReview(prev, cardId, rating, today, countNewQuota), today)
+    );
   }
 
   function handleToggleChunkStar(chunk: PhraseItem) {
@@ -214,24 +236,32 @@ export function App() {
   }
 
   function handleCompleteSession(session: DailySession) {
+    const today = getTodayIso();
     setProgress((prev) => {
       const alreadyDone = prev.sesionesCompletadas.includes(session.id);
       const withSession: UserProgress = alreadyDone
         ? prev
         : { ...prev, sesionesCompletadas: [...prev.sesionesCompletadas, session.id] };
-      return activateCategoriesForSession(withSession, srsCategories, session.id);
+      return recordStudyDay(
+        activateCategoriesForSession(withSession, srsCategories, session.id),
+        today
+      );
     });
   }
 
   function handleExamSubmitted(examId: string, result: ExamEvaluationResult) {
+    const today = getTodayIso();
     setProgress((prev) =>
-      recordExamAttempt(
-        prev,
-        examId,
-        result.total,
-        result.porcentajeC,
-        result.aprobado,
-        getTodayIso()
+      recordStudyDay(
+        recordExamAttempt(
+          prev,
+          examId,
+          result.total,
+          result.porcentajeC,
+          result.aprobado,
+          today
+        ),
+        today
       )
     );
   }
@@ -283,7 +313,7 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-route={route.view}>
       <header className="top-header">
         <div className="top-header-inner">
           <button
@@ -378,7 +408,7 @@ export function App() {
                     )
                   }
                 >
-                  ▶ Probar voz
+                  <PlayIcon size={13} /> Probar voz
                 </button>
               </div>
               <span className="note-line">
@@ -399,10 +429,12 @@ export function App() {
           <DashboardView
             progress={progress}
             dueCount={globalDueCards.length}
+            streakDays={streakDays}
             onOpenSession={(id) => openSession(id, 'hoy')}
             onOpenExam={(id) => openExam(id, 'hoy')}
             onOpenQuickCommute={() => navigateTab('rapido')}
             onOpenSrs={() => navigateTab('srs')}
+            onOpenCategories={openSrsCategories}
             onOpenRoadmap={() => navigateTab('ruta')}
           />
         ) : null}
@@ -421,6 +453,7 @@ export function App() {
             todayIso={todayIso}
             globalDueCards={globalDueCards}
             selectedVoice={selectedVoice}
+            focusCategoriesSignal={srsCategoriesSignal}
             onReviewCard={handleReviewCard}
             onToggleCategoryActive={handleToggleCategoryActive}
             onAddPersonalCard={handleAddPersonalCard}

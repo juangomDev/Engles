@@ -1,4 +1,5 @@
 import type { PersonalSrsCard, SrsReviewState, UserProgress } from '../types/progress';
+import { normalizeStudyDays } from './streak';
 
 const STORAGE_KEY_V2 = 'engles_progress_v2';
 const STORAGE_KEY_V1 = 'engles_progress_v1';
@@ -43,6 +44,7 @@ export function createDefaultProgress(): UserProgress {
       shadowingPauseMs: 900,
       dialoguePauseMs: 2200,
     },
+    diasEstudio: [],
   };
 }
 
@@ -207,6 +209,7 @@ function validateAndNormalizeProgress(raw: unknown): UserProgress {
           ? v2.preferenciasAudio.dialoguePauseMs
           : defaults.preferenciasAudio.dialoguePauseMs,
     },
+    diasEstudio: normalizeStudyDays(v2.diasEstudio),
   };
 }
 

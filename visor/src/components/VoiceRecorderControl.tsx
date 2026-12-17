@@ -4,6 +4,7 @@ import {
   startVoiceRecording,
   type ActiveRecordingHandle,
 } from '../lib/recorder';
+import { MicIcon, PlayIcon, VolumeIcon } from './AppIcons';
 
 interface VoiceRecorderControlProps {
   label?: string;
@@ -72,7 +73,9 @@ export function VoiceRecorderControl({
               <span className="recording-dot" aria-hidden="true" /> Detener grabación
             </>
           ) : (
-            `🎙 ${label}`
+            <>
+              <MicIcon size={14} /> {label}
+            </>
           )}
         </button>
       ) : (
@@ -83,13 +86,13 @@ export function VoiceRecorderControl({
 
       {audioUrl ? (
         <button type="button" className="btn btn-secondary btn-sm" onClick={handlePlayMine}>
-          ▶ Escuchar mi voz
+          <PlayIcon size={13} /> Escuchar mi voz
         </button>
       ) : null}
 
       {onPlayModel ? (
         <button type="button" className="btn btn-soft btn-sm" onClick={onPlayModel}>
-          🔊 Escuchar modelo
+          <VolumeIcon size={14} /> Escuchar modelo
         </button>
       ) : null}
 

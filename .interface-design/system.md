@@ -1,40 +1,34 @@
-# Interface Design System · Estudio de Inglés (Tu Hora Diaria)
+# Interface Design System · Estudio de Inglés (MD3 Azure Edition)
 
 ## Direction & Feel
-Sunlit editorial study desk and voice-rehearsal notebook designed for calm, focused 60-minute daily solo speaking practice without eye strain.
+Native-feeling Android Material Design 3 study app: deep atmospheric electric-azure → midnight-navy gradient in dark mode (`#1888F7 → #041840 → #020713`) and crisp ice-white / royal-blue (`#F4F7FC` / `#0B6EF3`) in light mode. Clean sans-serif typography across every view and consistent inline SVG iconography with zero editorial serif or emoji clutter.
 
-## Token World (Warm Paper & Ink)
-- `--paper-canvas`: `#F7F4EE` (primary page canvas)
-- `--linen-card`: `#FFFDF9` (elevated study card)
-- `--linen-subtle`: `#F2EDE3` (secondary quiet surface)
-- `--margin-well`: `#EBE5D9` (inset inputs, textareas, code-like wells)
-- `--ink-primary`: `#1F2421` (primary reading ink)
-- `--ink-secondary`: `#4B524C` (supporting translations & body)
-- `--ink-tertiary`: `#6F766F` (metadata, timings, hints)
-- `--ink-muted`: `#969C95` (planned/disabled weeks)
-- `--terracotta-cue`: `#B84A24` (single primary accent: Play, Continue Today, active shadowing highlight)
-- `--terracotta-soft`: `#F9EAE3` (soft tint for active speaking turn / focus surface)
-- `--sage-mastered`: `#2B674A` (completed days, passed exams, "Bien"/"Fácil")
-- `--sage-soft`: `#E6F2EC` (completed pill surface)
-- `--ochre-linking`: `#8D5810` (linking sounds cue & pronunciation focus)
-- `--ochre-soft`: `#FBF1DC` (linking sound pill surface)
-- `--crimson-record`: `#B43427` (recording active, "Otra vez", failed threshold)
-- `--crimson-soft`: `#FBE8E6` (error/recording alert surface)
+## Token World
+### Dark Mode (Atmospheric Midnight Azure)
+- `--paper-canvas`: `#020713` + radial top azure glow (`#1888F7` → `#0953B8` → `#041840` → `#020713`)
+- `--linen-card`: `rgba(11, 20, 42, 0.72)` (translucent elevated surface with subtle hairline)
+- `--surface-hero`: `rgba(9, 18, 40, 0.64)` with luminous border `rgba(125, 195, 255, 0.28)`
+- `--linen-subtle`: `rgba(15, 27, 56, 0.78)`
+- `--margin-well`: `#0A1326`
+- `--ink-primary`: `#F8FAFC` · `--ink-secondary`: `#CBD5E1` · `--ink-tertiary`: `#94A3B8` · `--ink-muted`: `#64748B`
+- `--accent-primary`: `#38BDF8` / `#1888F7` (solid action fill) · `--accent-soft`: `rgba(56, 189, 248, 0.16)`
+- `--sage-mastered`: `#34D399` · `--ochre-linking`: `#FBBF24` · `--crimson-record`: `#F87171`
 
-## Typography
-- Editorial English & Headings (`--font-editorial`): `'Georgia', 'Cambria', 'Times New Roman', serif`
-- Spanish UI Controls & Labels (`--font-ui`): `'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif`
-- Phonetic & Linking Cues (`--font-phonetic`): `'Cascadia Mono', 'Consolas', monospace`
-- Scale (~1.25 ratio): `12px` caption · `14px` control · `15px` body · `18px` h3 · `22px` h2 · `28px` h1
-- Dynamic counters/timers/scores: `font-variant-numeric: tabular-nums`
+### Light Mode (Ice White & Royal Blue)
+- `--paper-canvas`: `#F4F7FC`
+- `--linen-card`: `#FFFFFF`
+- `--surface-hero`: `linear-gradient(145deg, #1687F5 0%, #0952BD 100%)`
+- `--linen-subtle`: `#EAF1FB`
+- `--margin-well`: `#E2EAF6`
+- `--ink-primary`: `#0F172A` · `--ink-secondary`: `#334155` · `--ink-tertiary`: `#64748B` · `--ink-muted`: `#94A3B8`
+- `--accent-primary`: `#0B6EF3` · `--accent-soft`: `rgba(11, 110, 243, 0.11)`
+- `--sage-mastered`: `#12805C` · `--ochre-linking`: `#B45309` · `--crimson-record`: `#DC2626`
 
-## Spacing, Depth & Radii
-- Base unit: `4px` (`4, 8, 12, 16, 20, 24, 32, 48px`)
-- Depth: layered subtle shadows (`0 0 0 1px rgba(31,36,33,0.07), 0 1px 2px -1px rgba(31,36,33,0.06), 0 4px 12px -4px rgba(31,36,33,0.05)`), no harsh solid borders
-- Concentric radii: `8px` controls/pills · `12px` inner cards · `16px` major cards
-- Hit areas: minimum `40–44px` height for all primary/audio/rehearsal buttons
+## Typography (100% Local Sans-Serif + Monospace Phonetics)
+- UI, Headings & English Study Lines: `'Segoe UI Variable Text', 'Roboto', system-ui, -apple-system, sans-serif`
+- Phonetics / IPA (`--font-phonetic`): `'Cascadia Mono', 'Consolas', monospace`
+- Counters, streaks, timers & scores: `font-variant-numeric: tabular-nums`
 
-## Signature Components
-- **Hourglass 4-Block Rail (`10m SRS · 15m Input · 20m Shadowing · 15m Output`)**: proportional session navigation bar with non-punitive study timer.
-- **Rehearsal Script Card**: actor role badge (`A`/`B`), serif English line, Active-Recall Linen Curtain (click-to-reveal hidden English), ochre `Linking` whisper pill, and inline Shadowing Loop ribbon.
-- **Android MD3 Bottom NavigationBar (`Hoy · Rápido · SRS · Ruta · Ajustes`)**: fixed mobile thumb navigation (`<= 860px`) with 48dp minimum touch targets, pill active container (`--terracotta-soft`), `safe-area-inset-bottom`, and optional warm espresso dark mode (`#171614` / `#22201D` / `#E0724C`) for evening commutes.
+## Signature Mobile Components
+- **Compact Home (`Hoy`)**: Native top bar with streak pill, translucent hero card with circular SVG progress ring + 4 block chips + white high-contrast CTA, 4-tile quick action strip (`Rápido`, `SRS`, `Ruta`, `Temas`), and compact native rows (`Modo tiempos muertos`, `Avance Mes 1`).
+- **Floating Pill NavigationBar (`Hoy · Rápido · SRS · Ruta · Ajustes`)**: Rounded pill bar (`<= 860px`) with 48dp minimum touch targets, SVG vector icons, active tonal capsule, and safe-area padding.
